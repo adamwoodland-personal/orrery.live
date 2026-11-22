@@ -1,52 +1,61 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://orrery.live/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
+    <image:image><image:loc>https://orrery.live/img/3d-solar-system-orrery-16x9.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://orrery.live/night-sky/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
+    <image:image><image:loc>https://orrery.live/img/night-sky-planets-tonight-16x9.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://orrery.live/planets-on-your-birthday/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image><image:loc>https://orrery.live/img/planets-on-your-birthday-16x9.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://orrery.live/now/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
+    <image:image><image:loc>https://orrery.live/img/where-are-the-planets-now-16x9.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://orrery.live/planetary-alignment/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image><image:loc>https://orrery.live/img/planet-parade-16x9.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://orrery.live/halleys-comet/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image><image:loc>https://orrery.live/img/halleys-comet-orbit-16x9.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://orrery.live/voyager-1/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image><image:loc>https://orrery.live/img/voyager-1-one-light-day-16x9.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://orrery.live/what-is-an-orrery/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image><image:loc>https://orrery.live/img/orrery-top-down-16x9.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://orrery.live/perfect-alignment/</loc>
