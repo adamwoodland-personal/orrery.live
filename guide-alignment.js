@@ -81,16 +81,22 @@ function when(p, days) {
 // "(in 5 months)" frozen at the build date. The browser re-renders with the live wording.
 export function alignmentView(days, { snapshot = false } = {}) {
 	const upcoming = PARADES.filter(p => p.days >= days - 0.5), past = PARADES.filter(p => p.days < days - 0.5).reverse();
-	const cards = upcoming.map(p => {
+	// A parade's details under its heading: the sky strip, what can be seen, and its links.
+	const details = (p) => {
 		const seen = seenText(p);
-		return ['article', { class: 'card' },
-			['h3', null, ['time', { datetime: iso(p) }, p.date], ` — ${p.planets.length} planets in the ${skyText(p)}`, snapshot ? null : ' ', snapshot ? null : ['span', { class: 'muted' }, `(${when(p, days)})`]],
-			['p', null, ['strong', null, listNames(p.planets)], '. ', p.note],
+		return [
 			strip(p),
 			seen ? ['p', null, 'On the night: ', seen] : null,
 			['p', { class: 'muted' }, ['a', { href: skyLink(p) }, 'What you can see from your location'], ' · ', ['a', { href: orreryLink(p) }, 'See it from above in the orrery'], ' · Source: ', ['a', { href: p.source, rel: 'noopener' }, p.sourceName]]
 		];
-	});
+	};
+	// The next parade is shown in full under its own heading at the top (nexthead + nextline), so the
+	// list below starts with the one after it ("More upcoming planet parades"): each date appears once.
+	const cards = upcoming.slice(1).map(p => ['article', { class: 'card' },
+		['h3', null, ['time', { datetime: iso(p) }, p.date], ` — ${p.planets.length} planets in the ${skyText(p)}`, snapshot ? null : ' ', snapshot ? null : ['span', { class: 'muted' }, `(${when(p, days)})`]],
+		['p', null, ['strong', null, listNames(p.planets)], '. ', p.note],
+		...details(p)
+	]);
 	const pastRows = past.map(p => ['tr', null,
 		['th', { scope: 'row' }, ['time', { datetime: iso(p) }, p.date]],
 		['td', { 'data-label': 'Planets' }, `${p.planets.length}: ${p.planets.join(', ')}`, seenText(p) ? [['br', null], ['span', { class: 'muted' }, seenText(p)]] : null],
@@ -107,12 +113,15 @@ export function alignmentView(days, { snapshot = false } = {}) {
 	const today = ['span', null,
 		`Today (${fmtDate(days)}) the five naked-eye planets are spread across ${span.toFixed(0)}° of sky. `,
 		`Evening sky: ${listNames(evening)}. Morning sky: ${listNames(morning)}.`, glare.length ? ` Lost in the Sun’s glare: ${listNames(glare)}.` : '',
-		' ', ['a', { href: '/now/' }, 'See every planet’s position right now'], ' or ', ['a', { href: '/night-sky/' }, 'what is up tonight where you are'], '.'
+		' ', ['a', { href: '/now/' }, 'See every planet’s position right now'], ', ', ['a', { href: '/night-sky/' }, 'what is up tonight where you are'],
+		', or point your phone all the way round the sky, below the horizon too, with ', ['a', { href: 'https://lookupanddown.com/', rel: 'noopener' }, 'Look Up and Down'], '.'
 	];
-	const nextSeen = next ? seenText(next) : '';
-	// (the date in a heading, for "next planet parade" searches; the line under it gives the planets)
+	// (the date in a heading, for "next planet parade" searches; under it the planets, then the
+	// parade's strip, visibility and links, which the list below no longer repeats)
 	const nexthead = next ? ['span', null, 'Next planet parade: ', ['time', { datetime: iso(next) }, longDate(next)]] : ['span', null, 'No further planet parades are listed yet'];
-	const nextline = next ? ['span', null, `${listNames(next.planets)} in the ${skyText(next)}${snapshot ? '' : ` (${when(next, days)})`}.`, nextSeen ? ' ' + nextSeen : ''] : ['span', null, 'The dates below are the parades since 2022.'];
+	const nextline = next
+		? [['p', null, `${listNames(next.planets)} in the ${skyText(next)}${snapshot ? '' : ` (${when(next, days)})`}. `, next.note], ...details(next)]
+		: ['p', null, 'The dates below are the parades since 2022.'];
 	return { today, nexthead, nextline, cards, pastRows };
 }
 
