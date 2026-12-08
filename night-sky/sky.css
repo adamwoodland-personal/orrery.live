@@ -254,6 +254,9 @@ body.nogl #sheet { top: calc(60px + var(--sat)); bottom: calc(150px + var(--sab)
 .panel.active { display: block; }
 .panel h1 { font-size: 19px; line-height: 1.25; margin: 0 40px 4px 0; }
 .panel h2 { font-size: 17px; line-height: 1.3; margin: 0 40px 4px 0; }
+/* A panel title that is not a heading (the object card's name, filled in by sky.js, and the menu's "Show"):
+   it looks like .panel h2, but crawlers don't count "—" or "Show" as headings (2026-12-09). */
+.panel .panelTitle { font-size: 17px; font-weight: 700; line-height: 1.3; margin: 0 40px 4px 0; }
 .panel h3 { font-size: 14px; margin: 16px 0 4px; }
 .panel p + h2 { margin-top: 20px; }
 .panel p { margin: 8px 0; }

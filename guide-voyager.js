@@ -3,8 +3,11 @@
 // 3D orrery (spacecraft.js) and the planets in guide-orbits.js. voyagerView(days) builds
 // plain view trees (see guide-ui.js) so the publish-time build pre-renders the page's
 // snapshot (ReferenceFiles/orrery-guides/build-guides.mjs, which passes { snapshot: true }:
-// absolute times only, no "in 3 hours" that would go stale) and, in the browser, replaces it
-// with live values: the countdown every second, everything else every minute.
+// absolute times only, no "3 weeks ago" that would go stale) and, in the browser, replaces it
+// with live values: the kilometre and light-time figures every second, everything else every
+// minute. The light-day countdown card and NASA's events ("Join the celebration") were retired
+// on 2026-12-09, three weeks after the moment; the before/after wording below stays, so the
+// page reads right at any time (voyager-test.js checks it either side of the moment).
 import { AU_KM, LIGHT_S_PER_AU, J2000, COLOR, helio, daysToDate, fmtDate, fmtDateTime } from './guide-orbits.js';
 import { fill, toDOM, flatten } from './guide-ui.js';
 import { TRAJ } from './spacecraft.js';
@@ -14,20 +17,12 @@ const DEG = Math.PI / 180, EPS = 23.4392911 * DEG;
 const dayOf = (y, m, d) => Date.UTC(y, m - 1, d) / 86400000 + 2440587.5 - J2000;
 export const LIGHT_DAY_AU = 86400 / LIGHT_S_PER_AU; // 173.14 AU
 // NASA's time for Voyager 1 reaching one light-day from Earth: 18 Nov 2026, 5:16:07 am EST.
-// The countdown and every "before/after" switch run from this fixed moment. This site's model
+// Every "before/after" switch runs from this fixed moment. This site's model
 // crosses 5 min 44 s later (10:21:51 UTC; 8,735 km short at NASA's moment, with the Earth
 // distance growing ~25.4 km/s), which the page explains in #model.
 export const LIGHT_DAY_MS = Date.UTC(2026, 10, 18, 10, 16, 7);
 export const LIGHT_DAY_T = LIGHT_DAY_MS / 86400000 + 2440587.5 - J2000;
 const msOf = (days) => (days + J2000 - 2440587.5) * 86400000;
-// NASA's own events around it (checked 17 Nov 2026 against NASA's advisory, updated 13 Nov,
-// and the Shine Bright page, updated 16 Nov). Shine Bright is "after sunset" in local time
-// on 17 Nov; the JPL discussion starts 12 pm EST on 19 Nov, length unannounced (3 h assumed).
-const SHINE_DATE = '2026-11-17';
-const TALK_MS = Date.UTC(2026, 10, 19, 17, 0, 0), TALK_END_MS = TALK_MS + 3 * 3600000;
-const URL_NASA_LD = 'https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/';
-const URL_SHINE = 'https://science.nasa.gov/mission/voyager/voyager-1/shine-bright-for-voyagers-light-day/';
-const URL_VGR = 'https://go.nasa.gov/vgr', URL_LIVE = 'https://www.nasa.gov/live', URL_VOYAGER = 'https://science.nasa.gov/mission/voyager/';
 const CRAFT = {
 	v1: { name: 'Voyager 1', launch: dayOf(1977, 9, 5), color: '#7fe3ff' },
 	v2: { name: 'Voyager 2', launch: dayOf(1977, 8, 20), color: '#c6a8ff' },
@@ -72,13 +67,6 @@ export const kmText = (au) => `${Math.round(au * AU_KM).toLocaleString('en-GB')}
 const lightHMS = (au) => { const s = Math.floor(au * LIGHT_S_PER_AU); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]; };
 export const hms = (au) => { const [h, m, s] = lightHMS(au); return `${h} h ${m} min ${s} s`; };
 const hmsWords = (au) => { const [h, m, s] = lightHMS(au); return `${plural(h, 'hour')}, ${plural(m, 'minute')} and ${plural(s, 'second')}`; };
-const p2 = (n) => String(n).padStart(2, '0');
-// The countdown clock, HH:MM:SS to NASA's moment (hours keep counting past 24). Rounded up,
-// so it reads 00:00:01 in the last second and the page flips to "Milestone reached" at 0.
-export function clockText(ms) {
-	const s = Math.max(0, Math.ceil((LIGHT_DAY_MS - ms) / 1000));
-	return `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}`;
-}
 const raText = (ra) => { const m = Math.round(ra / 15 * 60) % 1440; return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; };
 const decText = (d) => `${d < 0 ? '−' : '+'}${Math.abs(Math.round(d))}°`;
 const side = (lat) => `${Math.abs(lat).toFixed(0)}° ${lat >= 0 ? 'above' : 'below'} the plane of the planets`;
@@ -173,66 +161,7 @@ function sideMap(days, s1) {
 	return out;
 }
 
-const WHEN_UTC = 'Wednesday 18 November 2026 at 10:16:07 UTC';
-// The countdown card (#ldcard). Live: HH:MM:SS to NASA's moment, the moment in UTC and in the
-// visitor's own zone (o.local), then "Milestone reached". Snapshot: the absolute time only.
-function ldCard(ms, days, o) {
-	const before = ms < LIGHT_DAY_MS, a = before ? null : ago(days);
-	const src = ['p', { class: 'ldsrc' }, 'Time from ', ['a', { href: URL_NASA_LD, rel: 'noopener' }, 'NASA'],
-		'. This site’s own model crosses 5 min 44 s later (', ['a', { href: '#model' }, 'why'], ').',
-		...(ms < TALK_END_MS ? [' ', ['a', { href: '#celebrate' }, 'Join NASA’s celebration'], '.'] : [])];
-	const yours = o.local ? ` Your time: ${o.local}.` : '';
-	if (before) return [
-		['p', { class: 'ldlabel' }, `Voyager 1 reaches one light-day from Earth ${o.snapshot ? 'on' : 'in'}`],
-		o.snapshot ? ['p', { class: 'ldbig ldword' }, '18 November 2026'] : ['p', { class: 'ldbig', id: 'ldClock', role: 'timer' }, clockText(ms)],
-		['p', { class: 'ldwhen' }, o.snapshot ? 'Wednesday, at 10:16:07 UTC (5:16:07 am EST)' : `${WHEN_UTC}.${yours}`], src];
-	return [
-		['p', { class: 'ldlabel' }, 'Voyager 1, one light-day from Earth'],
-		['p', { class: 'ldbig ldword' }, 'Milestone reached'],
-		['p', { class: 'ldwhen' }, o.snapshot ? `Passed on ${WHEN_UTC} (5:16:07 am EST).` : `Passed ${a || 'just now'}, on ${WHEN_UTC}.${yours}`], src];
-}
-
-// "Join the celebration" (#events): NASA's two events either side of the crossing, kept
-// visibly separate from the crossing itself. Shine Bright goes by the visitor's own date
-// (o.localDate), since it is "after sunset" wherever they are.
-function events(ms, o) {
-	const shine = o.snapshot ? (ms >= Date.UTC(2026, 10, 18, 12) ? 'past' : 'soon')
-		: o.localDate > SHINE_DATE ? 'past' : o.localDate === SHINE_DATE ? 'tonight' : 'soon';
-	const talk = ms >= TALK_END_MS ? 'past' : ms >= TALK_MS ? 'on' : 'soon';
-	const when = (tag, text) => ['p', { class: 'evwhen' }, ['span', { class: 'evtag' }, tag], ' ', text];
-	const link = (href, text) => ['a', { href, rel: 'noopener' }, text];
-	const morse = 'Voyager’s call sign, V-G-R, at the sky in Morse code (dot-dot-dot-dash, dash-dash-dot, dot-dash-dot)';
-	return [
-		['p', null, talk === 'past'
-			? 'NASA celebrated the milestone with two events of its own, the evening before the crossing and the day after it.'
-			: 'NASA is celebrating the milestone with two events of its own, the evening before the crossing and the day after it. They are separate from the crossing itself, which comes at NASA’s time whatever anyone does.'],
-		['ol', { class: 'events' },
-			['li', null,
-				when('NASA event', shine === 'tonight' ? 'Tonight, Tuesday 17 November, after sunset' : shine === 'past' ? 'Tuesday 17 November, after sunset' : 'Tuesday 17 November, after sunset where you are'),
-				['p', null, ['b', null, link(URL_SHINE, 'Shine Bright for Voyager’s Light-Day')], ...(shine === 'past'
-					? [`: NASA invited everyone to flash ${morse}, making a wave of light round the world as night fell.`]
-					: [`: flash ${morse} for about a minute, with a torch, a phone or a glow stick. NASA’s flasher page turns a phone into the light: `, link(URL_VGR, 'go.nasa.gov/vgr'),
-						'. Share a photo or video and tag @NASA. It is a symbolic wave of light round the world: the flashes do not reach the spacecraft.'])]],
-			['li', { class: 'milestone' },
-				when('The crossing', `Wednesday 18 November, 10:16:07 UTC${o.local ? `; your time: ${o.local}` : ''}`),
-				['p', null, ...(ms < LIGHT_DAY_MS
-					? ['Voyager 1 reaches one light-day from Earth', ...(o.snapshot ? [] : [' (', ['a', { href: '#countdown' }, 'the countdown'], ' is at the top of this page)']),
-						'. It is a milestone of distance, not a manoeuvre, so nothing changes on board.']
-					: ['Voyager 1 passed one light-day from Earth. It is a milestone of distance, not a manoeuvre, so nothing changed on board.'])]],
-			['li', null,
-				when('NASA event', talk === 'past' ? 'Thursday 19 November' : `Thursday 19 November, 12 pm EST (17:00 UTC)${o.talkLocal ? `; your time: ${o.talkLocal}` : ''}`),
-				['p', null, ['b', null, 'Live discussion from NASA JPL'], ...(talk === 'past'
-					? [': NASA hosted a moderated discussion with the Voyager team at JPL, with a preview of the NASA+ Voyager documentary due in 2027. More from NASA: ', link(URL_VOYAGER, 'Voyager'), '.']
-					: talk === 'on'
-					? [': it started at 12 pm EST (17:00 UTC) in JPL’s von Kármán Auditorium, with NASA science leaders and the Voyager team. Watch at ', link(URL_LIVE, 'nasa.gov/live'), '.']
-					: [': a moderated discussion with NASA science leaders and the Voyager team in JPL’s von Kármán Auditorium, with questions from the audience and a preview of the NASA+ Voyager documentary, due in 2027 for the mission’s 50th anniversary. Watch it at ',
-						link(URL_LIVE, 'nasa.gov/live'), '.'])]]]
-	];
-}
-
-// o.snapshot: the publish-time build (absolute times only). In the browser, o.local and
-// o.talkLocal are NASA's moment and the JPL discussion in the visitor's zone, and o.localDate
-// is the visitor's own date (YYYY-MM-DD).
+// o.snapshot: the publish-time build (absolute times only, no "ago").
 export function voyagerView(days, o = {}) {
 	const ms = msOf(days), s1 = state('v1', days), s2 = state('v2', days), before = ms < LIGHT_DAY_MS, a = before ? null : ago(days);
 	const summary = `Voyager 1 is ${s1.dE.toFixed(2)} AU (${bn(s1.dE)}) from Earth right now, farther than any other spacecraft has ever been: ` +
@@ -250,39 +179,33 @@ export function voyagerView(days, o = {}) {
 		lead: before
 			? 'On 18 November 2026 it reaches one light-day from Earth, the first spacecraft ever to get so far: from then on a radio signal takes more than a day to cross the gap.'
 			: 'On 18 November 2026 it became the first spacecraft ever to reach one light-day from Earth: a radio signal now takes more than a day to cross the gap.',
-		ldcard: ldCard(ms, days, o),
-		events: events(ms, o),
 		map: sideMap(days, s1)
 	};
 }
 
 const nowDays = (ms = Date.now()) => ms / 86400000 + 2440587.5 - J2000;
-// Changes whenever any countdown/"ago" wording would: tick() re-renders the moment it does,
-// so the page flips to "Milestone reached" on the second, not up to a minute late.
+// Changes whenever any "in …"/"ago" wording would: tick() re-renders the moment it does,
+// so the wording moves on with the second, not up to a minute late.
 const phaseKey = (d) => d < LIGHT_DAY_T ? 'in ' + until(d) : 'ago ' + ago(d);
-let opts = {}, shown = '';
+let shown = '';
 function render() {
-	const d = nowDays(), v = voyagerView(d, opts);
+	const d = nowDays(), v = voyagerView(d);
 	shown = phaseKey(d);
 	document.getElementById('stamp').textContent = v.stamp;
 	document.getElementById('summary').textContent = v.summary;
 	document.getElementById('ldShort').textContent = v.ldShort;
 	document.getElementById('leadLd').textContent = v.lead;
-	fill('ldcard', v.ldcard);
-	fill('events', v.events);
 	fill('stats', v.stats);
 	fill('stats2', v.stats2);
 	const svg = document.getElementById('voyagermap');
 	for (const e of [...svg.children]) if (e.tagName.toLowerCase() !== 'title') e.remove();
 	for (const n of flatten(v.map)) svg.appendChild(toDOM(n, true));
 }
-// Every second, just after the second turns: the countdown clock, and the kilometre and
-// light-time figures (the last digits show the motion, not the precision).
+// Every second, just after the second turns: the kilometre and light-time figures (the last
+// digits show the motion, not the precision).
 function tick() {
 	const now = Date.now(), d = nowDays(now);
 	if (phaseKey(d) !== shown) render();
-	const c = document.getElementById('ldClock');
-	if (c) c.textContent = clockText(now);
 	for (const k of ['v1', 'v2']) {
 		const dE = fromEarth(k, d), km = document.getElementById(k + 'km'), lt = document.getElementById(k + 'lt');
 		if (km) km.textContent = kmText(dE);
@@ -291,13 +214,11 @@ function tick() {
 	setTimeout(tick, 1020 - (Date.now() % 1000));
 }
 if (typeof document !== 'undefined') {
-	const fmt = (ms, sec) => new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
-		second: sec ? '2-digit' : undefined, timeZoneName: 'short' }).format(new Date(ms));
-	// Visitors on UTC/GMT get no "your time" (it would repeat the UTC time beside it).
+	const fmt = (ms) => new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
+		timeZoneName: 'short' }).format(new Date(ms));
+	// Visitors on UTC/GMT get no "in your time zone" (it would repeat the UTC time beside it).
 	const zoned = (ms) => new Date(ms).getTimezoneOffset() !== 0;
-	opts = { local: zoned(LIGHT_DAY_MS) ? fmt(LIGHT_DAY_MS, true) : null, talkLocal: zoned(TALK_MS) ? fmt(TALK_MS, false) : null,
-		get localDate() { const n = new Date(); return `${n.getFullYear()}-${p2(n.getMonth() + 1)}-${p2(n.getDate())}`; } };
 	const local = document.getElementById('ldLocal');
-	if (local && zoned(LIGHT_DAY_MS)) local.textContent = ` In your time zone: ${fmt(LIGHT_DAY_MS, false)}.`;
+	if (local && zoned(LIGHT_DAY_MS)) local.textContent = ` In your time zone: ${fmt(LIGHT_DAY_MS)}.`;
 	render(); setInterval(render, 60000); tick();
 }

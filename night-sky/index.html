@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Night Sky Tonight: What Planets Can I See? | Orrery.live</title>
-<meta name="description" content="A free sky map for tonight from where you are: which planets you can see, and when. Point your phone at the sky to find planets, the Moon and constellations.">
+<meta name="description" content="A free sky map of the planets visible tonight from where you are, and when to look. Point your phone at the sky to find planets, the Moon and constellations.">
 <meta name="author" content="Adam Woodland">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#01020a">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://orrery.live/night-sky/">
 <meta property="og:title" content="Night sky tonight: what planets can I see?">
-<meta property="og:description" content="A free sky map for tonight from your location: the planets you can see, when and where to look. Point your phone at the sky to find them.">
+<meta property="og:description" content="A free sky map of the planets visible tonight from your location: when and where to look. Point your phone at the sky to find them.">
 <meta property="og:site_name" content="Orrery.live">
 <meta property="og:locale" content="en_AU">
 <meta property="og:image" content="https://orrery.live/og-night-sky.png">
@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="A night sky map above the eastern horizon, with Jupiter and Saturn labelled below Sagittarius and the Milky Way.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Night sky tonight: what planets can I see?">
-<meta name="twitter:description" content="A free sky map for tonight from your location. Point your phone at the sky to find planets, the Moon and constellations.">
+<meta name="twitter:description" content="A free sky map of the planets visible tonight from your location. Point your phone at the sky to find them, the Moon and constellations.">
 <meta name="twitter:image" content="https://orrery.live/og-night-sky.png">
 <meta name="twitter:image:alt" content="A night sky map above the eastern horizon, with Jupiter and Saturn labelled below Sagittarius and the Milky Way.">
 <script type="application/ld+json">
@@ -43,7 +43,7 @@
       "@id": "https://orrery.live/night-sky/",
       "name": "Night sky tonight - Orrery.live",
       "url": "https://orrery.live/night-sky/",
-      "description": "A free sky map for tonight from your location: which planets you can see, when and where to look, with a point-your-phone-at-the-sky mode.",
+      "description": "A free sky map for tonight from your location: which planets are visible, when and where to look, with a point-your-phone-at-the-sky mode.",
       "applicationCategory": "EducationalApplication",
       "applicationSubCategory": "Astronomy",
       "operatingSystem": "Web Browser",
@@ -62,7 +62,7 @@
         "https://orrery.live/img/night-sky-planets-tonight-4x3.jpg",
         "https://orrery.live/img/night-sky-planets-tonight-1x1.jpg"
       ],
-      "dateModified": "2026-11-29",
+      "dateModified": "2026-12-08",
       "author": { "@type": "Person", "name": "Adam Woodland", "url": "https://adamwoodland.com/" },
       "isPartOf": { "@type": "WebSite", "name": "Orrery.live", "url": "https://orrery.live/" },
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "AUD" }
@@ -186,13 +186,13 @@
 				<p class="msg noglMsg">This browser can’t draw the sky map (WebGL is switched off or not supported), but everything below still works: tonight’s planets, times and directions for any place and date.</p>
 				<div id="sunTimes" class="sunTimes"></div>
 				<div id="tonightList">
-					<!-- snap:week --><h2 class="listHead">The planets this week (29 Nov 2026)</h2><p>Going by their angle from the Sun; how high each one gets depends on where you are:</p><ul class="weekList"><li><b>Mercury</b> is in the morning sky before sunrise.</li><li><b>Venus</b> is in the morning sky before sunrise.</li><li><b>Mars</b> is in the morning sky before sunrise.</li><li><b>Jupiter</b> is in the morning sky before sunrise.</li><li><b>Saturn</b> is in the evening sky after sunset.</li></ul><p>Pick your location to see exact times, directions and the Moon.</p><!-- /snap:week -->
+					<!-- snap:week --><h2 class="listHead">Planets visible this week</h2><p>Worked out on 8 Dec 2026 from each planet’s angle from the Sun; how high each one gets depends on where you are:</p><ul class="weekList"><li><b>Mercury</b> is too close to the Sun to see.</li><li><b>Venus</b> is in the morning sky before sunrise.</li><li><b>Mars</b> is in the morning sky before sunrise.</li><li><b>Jupiter</b> is in the morning sky before sunrise.</li><li><b>Saturn</b> is in the evening sky after sunset.</li></ul><p>Pick your location to see exact times, directions and the Moon.</p><!-- /snap:week -->
 				</div>
 				<p class="note">Times are for <span id="tzNote">your location</span>. Uranus is easiest with binoculars; Neptune needs a telescope.</p>
 			</div>
 
 			<div class="panel" id="panelObject" role="dialog" aria-labelledby="objName">
-				<h2 id="objName">—</h2>
+				<p id="objName" class="panelTitle"></p>
 				<p id="objSub" class="sub"></p>
 				<p id="objAbout" class="about"></p>
 				<p id="objWhen" class="when"></p>
@@ -214,7 +214,7 @@
 			</div>
 
 			<div class="panel" id="panelMenu" role="dialog" aria-labelledby="menuTitle">
-				<h2 id="menuTitle">Show</h2>
+				<p id="menuTitle" class="panelTitle">Show</p>
 				<div class="toggles">
 					<label><input type="checkbox" id="optLines" checked> Constellation lines</label>
 					<label><input type="checkbox" id="optCNames" checked> Constellation names</label>
