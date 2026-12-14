@@ -59,7 +59,7 @@ function spanShare(span) {
 	const i = Math.min(71, Math.floor(span / 5)), f = span / 5 - i;
 	return SPAN_CDF[i] + (SPAN_CDF[i + 1] - SPAN_CDF[i]) * f;
 }
-// The orrery's ?t= is days of dynamical time (TT): add ΔT so it opens at noon UTC.
+// The orrery's t= is days of dynamical time (TT): add ΔT so it opens at noon UTC.
 export const orreryT = (days) => (days + deltaT(days) / 86400).toFixed(5);
 
 export function birthdayView(iso, today = todayDays()) {
@@ -77,7 +77,7 @@ export function birthdayView(iso, today = todayDays()) {
 			['td', { class: 'num', 'data-label': 'Brightness' }, `mag ${mag(m)}`, a < 15 ? null : ['span', { class: 'sub' }, seeWith(m)]],
 			['td', { class: 'num', 'data-label': 'From Earth' }, `${w.au.toFixed(2)} AU`, ['span', { class: 'sub' }, `${Math.round(w.au * AU_KM / 1e6).toLocaleString('en-GB')} million km`]],
 			['td', { class: retro ? 'retro' : null, 'data-label': 'Motion' }, retro ? 'retrograde' : 'direct'],
-			['td', { class: 'act' }, ['a', { href: `/?t=${t}&follow=${name}`, title: `Open the 3D orrery on this date, following ${name}` }, '3D view']]
+			['td', { class: 'act' }, ['a', { href: `/#t=${t}&follow=${name}`, title: `Open the 3D orrery on this date, following ${name}` }, '3D view']]
 		]);
 	}
 	const sun = where('Sun', days), moon = where('Moon', days), ph = moonPhase(days);
@@ -92,10 +92,11 @@ export function birthdayView(iso, today = todayDays()) {
 	const notes = [];
 	if (p.y < 1800 || p.y > 2200) notes.push('Dates before 1800 and after 2200 are less exact: positions may be out by up to about half a degree.');
 	if (p.y < 1583) notes.push('Dates are in the modern (Gregorian) calendar. History books usually give dates before 1582 in the older Julian calendar, 6 to 10 days different.');
+	// The links pass the date after "#", which the browser never sends to the server: it is often a birthday.
 	const links = ['p', { class: 'ctarow' },
-		['a', { class: 'cta', href: `/?t=${t}` }, 'Open the 3D orrery on this date'],
-		['span', null, 'The night sky that day: ', ['a', { href: `/night-sky/?date=${p.iso}&when=dusk` }, 'after sunset'], ' · ',
-			['a', { href: `/night-sky/?date=${p.iso}&when=dawn` }, 'before sunrise']]];
+		['a', { class: 'cta', href: `/#t=${t}` }, 'Open the 3D orrery on this date'],
+		['span', null, 'The night sky that day: ', ['a', { href: `/night-sky/#date=${p.iso}&when=dusk` }, 'after sunset'], ' · ',
+			['a', { href: `/night-sky/#date=${p.iso}&when=dawn` }, 'before sunrise']]];
 	return { iso: p.iso, head: `The planets on ${long}`, summary, spread, rows, notes: notes.join(' '), links,
 		map: topDownMap(days, `Top-down view, ${long}. Planets move anticlockwise; 0° longitude is to the right.`),
 		age: ageView(p, today) };
@@ -147,20 +148,37 @@ function show(v, example) {
 }
 if (typeof document !== 'undefined') {
 	const form = document.getElementById('bdForm'), input = document.getElementById('bdDate'), status = document.getElementById('bdStatus');
-	const asked = new URLSearchParams(location.search).get('date');
+	// The date rides after "#" (#date=…), which the browser never sends to the server, so a birthday stays out of
+	// the server logs. Links made before 2026-12-14, and ones assistants build from the old pattern, use ?date=:
+	// still read (the "#" winning), and the address is rewritten as a "#" one.
+	const linkDate = () => new URLSearchParams(location.hash.slice(1)).get('date') ?? new URLSearchParams(location.search).get('date');
+	const asked = linkDate();
 	const first = asked !== null ? birthdayView(asked) : null;
 	if (first && !first.error) { input.value = first.iso; show(first, false); }
 	else {
 		if (first) status.textContent = `The link’s date didn’t work: ${first.error.charAt(0).toLowerCase() + first.error.slice(1)}`;
 		show(birthdayView(EXAMPLE), true);
 	}
+	if (location.search) history.replaceState(null, '', location.pathname + (asked !== null ? `#date=${encodeURIComponent(first && !first.error ? first.iso : asked)}` : ''));
+	// a different #date= pasted over the open page changes only the fragment: show that date
+	let lastHash = location.hash;
+	addEventListener('hashchange', () => {
+		if (location.hash === lastHash) return;
+		lastHash = location.hash;
+		const d = new URLSearchParams(location.hash.slice(1)).get('date');
+		if (d === null) return;
+		const v = birthdayView(d);
+		if (v.error) { status.textContent = `The link’s date didn’t work: ${v.error.charAt(0).toLowerCase() + v.error.slice(1)}`; return; }
+		status.textContent = ''; input.value = v.iso; show(v, false);
+	});
 	form.addEventListener('submit', (e) => {
 		e.preventDefault();
 		const v = birthdayView(input.value);
 		if (v.error) { status.textContent = v.error; input.focus(); return; }
 		status.textContent = '';
 		show(v, false);
-		history.replaceState(null, '', `?date=${v.iso}`);
+		history.replaceState(null, '', `${location.pathname}#date=${v.iso}`);
+		lastHash = location.hash;
 		const head = document.getElementById('resultHead');
 		head.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 		head.focus({ preventScroll: true });

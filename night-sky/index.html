@@ -62,7 +62,7 @@
         "https://orrery.live/img/night-sky-planets-tonight-4x3.jpg",
         "https://orrery.live/img/night-sky-planets-tonight-1x1.jpg"
       ],
-      "dateModified": "2026-12-08",
+      "dateModified": "2026-12-14",
       "author": { "@type": "Person", "name": "Adam Woodland", "url": "https://adamwoodland.com/" },
       "isPartOf": { "@type": "WebSite", "name": "Orrery.live", "url": "https://orrery.live/" },
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "AUD" }
@@ -83,7 +83,7 @@
         {
           "@type": "Question",
           "name": "Do I have to share my location?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. The page starts on a city guessed from your device’s time zone and you can search for any other city. If you tap Use my location, your position (rounded to about a kilometre) is used on your device to work out your sky and is not sent anywhere. The ordinary share link uses the nearest town; only the separate Copy link with my exact location button puts your position in a link, and anyone you send that link to, and the website’s server logs, can then see it. City-level accuracy is plenty for the sky." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. The page starts on a city guessed from your device’s time zone and you can search for any other city. If you tap Use my location, your position (rounded to about a kilometre) is used on your device to work out your sky and is not sent anywhere. The ordinary share link uses the nearest town; only the separate Copy link with my exact location button puts your position in a link, and anyone you send that link to can then see it. It sits after a “#” in the link, which browsers never send to the website, so it stays out of the server logs. City-level accuracy is plenty for the sky." }
         },
         {
           "@type": "Question",
@@ -186,7 +186,7 @@
 				<p class="msg noglMsg">This browser can’t draw the sky map (WebGL is switched off or not supported), but everything below still works: tonight’s planets, times and directions for any place and date.</p>
 				<div id="sunTimes" class="sunTimes"></div>
 				<div id="tonightList">
-					<!-- snap:week --><h2 class="listHead">Planets visible this week</h2><p>Worked out on 8 Dec 2026 from each planet’s angle from the Sun; how high each one gets depends on where you are:</p><ul class="weekList"><li><b>Mercury</b> is too close to the Sun to see.</li><li><b>Venus</b> is in the morning sky before sunrise.</li><li><b>Mars</b> is in the morning sky before sunrise.</li><li><b>Jupiter</b> is in the morning sky before sunrise.</li><li><b>Saturn</b> is in the evening sky after sunset.</li></ul><p>Pick your location to see exact times, directions and the Moon.</p><!-- /snap:week -->
+					<!-- snap:week --><h2 class="listHead">Planets visible this week</h2><p>Worked out on 14 Dec 2026 from each planet’s angle from the Sun; how high each one gets depends on where you are:</p><ul class="weekList"><li><b>Mercury</b> is too close to the Sun to see.</li><li><b>Venus</b> is in the morning sky before sunrise.</li><li><b>Mars</b> is in the morning sky before sunrise.</li><li><b>Jupiter</b> is in the morning sky before sunrise.</li><li><b>Saturn</b> is in the evening sky after sunset.</li></ul><p>Pick your location to see exact times, directions and the Moon.</p><!-- /snap:week -->
 				</div>
 				<p class="note">Times are for <span id="tzNote">your location</span>. Uranus is easiest with binoculars; Neptune needs a telescope.</p>
 			</div>
@@ -229,7 +229,7 @@
 					<button id="copyExact" class="pill" hidden>Copy link with my exact location</button>
 					<a class="pill" href="/">Open the 3D orrery</a>
 				</div>
-				<p id="copyNote" class="note" hidden>The first link shows the nearest town, not where you are. The exact-location link shows anyone you send it to, and the website’s server logs, your position to within about a kilometre.</p>
+				<p id="copyNote" class="note" hidden>The first link shows the nearest town, not where you are. The exact-location link shows anyone you send it to your position to within about a kilometre. It sits after a “#”, which browsers never send to the website, so it stays out of the server logs.</p>
 				<h2>About this sky map</h2>
 				<p>The sky above your horizon, from real data: the planets from the VSOP87 planetary theory and the Moon from Meeus’s lunar theory, both checked against JPL Horizons, and 1,637 naked-eye stars from the HYG catalogue. Drag to look around, pinch or scroll to zoom, and tap anything to find out what it is. On a phone, <strong>Point at the sky</strong> turns the map with the phone so you can hold it up and identify what you are looking at.</p>
 				<p>Dates from 1000 to 3000 AD are covered; positions are most accurate between 1800 and 2200 and marked approximate outside that. The stars are drawn where they were in 2000; a few nearby ones actually move by up to about 1.3° every 1,000 years. Times are local to the place you choose. A planet counts as visible when it is at least 5° above a flat horizon while the sky is dark enough for its brightness; hills, trees and buildings will hide low ones for longer. Phone compasses are corrected for magnetic declination where you are, but can still be a few degrees out: move the phone in a figure of eight to calibrate, and drag sideways to nudge the view into line.</p>
@@ -246,7 +246,7 @@
 				<h3>How do I find a planet in the sky with my phone?</h3>
 				<p>Tap Point at the sky and hold your phone up: the map turns with the phone, so whatever the back of the phone points at sits in the middle of the screen with its name. Tap a planet in the Tonight list first and an arrow shows which way to turn. If the map looks a little off, move the phone in a figure of eight to calibrate its compass, then drag sideways to nudge the view into line.</p>
 				<h3>Do I have to share my location?</h3>
-				<p>No. The page starts on a city guessed from your device’s time zone and you can search for any other city. If you tap Use my location, your position (rounded to about a kilometre) is used on your device to work out your sky and is not sent anywhere. The ordinary share link uses the nearest town; only the separate Copy link with my exact location button puts your position in a link, and anyone you send that link to, and the website’s server logs, can then see it. City-level accuracy is plenty for the sky.</p>
+				<p>No. The page starts on a city guessed from your device’s time zone and you can search for any other city. If you tap Use my location, your position (rounded to about a kilometre) is used on your device to work out your sky and is not sent anywhere. The ordinary share link uses the nearest town; only the separate Copy link with my exact location button puts your position in a link, and anyone you send that link to can then see it. It sits after a “#” in the link, which browsers never send to the website, so it stays out of the server logs. City-level accuracy is plenty for the sky.</p>
 				<h3>Why doesn’t the phone view line up exactly with the sky?</h3>
 				<p>Phone compasses are easily thrown off by metal, magnets and phone cases, and can be several degrees out until they are calibrated. The map already corrects for the difference between magnetic and true north where you are. Move the phone in a figure of eight, keep it away from cars and metal railings, and drag sideways to nudge the view until a bright star or planet lines up.</p>
 				<h3>Can I see the sky for another night or another place?</h3>

@@ -23,7 +23,9 @@ comets, spacecraft, a naked-eye star background with constellations, and a time 
   dates, past and future).
 - [/planets-on-your-birthday/](https://orrery.live/planets-on-your-birthday/): where the planets
   were on any date from 1000 to 3000 AD (evening or morning sky, constellation, brightness, the
-  Moon's phase, a map from above, and your age on every planet). `?date=YYYY-MM-DD` opens a date.
+  Moon's phase, a map from above, and your age on every planet). `#date=YYYY-MM-DD` opens a date
+  (after a `#`, so a birthday never reaches the server; the older `?date=` still works). Links
+  between the pages, and Share, carry the time and place after a `#` too.
 - A live Voyager page at [/voyager-1/](https://orrery.live/voyager-1/): where Voyager 1 is right now,
   the moment it passed one light-day from Earth (18 November 2026), and the same figures for Voyager 2.
 

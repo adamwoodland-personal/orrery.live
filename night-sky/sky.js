@@ -116,9 +116,29 @@ const state = {
 	camFov: saved.camFov || 0,
 };
 
-// Place: ?at=lat,lon[&place=…&tz=…] beats the saved place, which beats a guess from the time zone.
-(function initPlace() {
+// A link's settings ride after "#" (#at=…&t=…), which the browser never sends to the server, so a place
+// or a date (a birthday, from /planets-on-your-birthday/) stays out of the server logs. Until 2026-12-14
+// they rode after "?", and such links (planetarysky.com's redirect keeps them, the guide pages link with
+// ?date=) still work: both are read, the "#" winning, and the address is rewritten as a "#" one.
+function linkParams() {
 	const q = new URLSearchParams(location.search);
+	new URLSearchParams(location.hash.slice(1)).forEach((v, k) => q.set(k, v));
+	return q;
+}
+// Pasting a different "#" link over the open page changes only the fragment, which reloads nothing.
+const linkHash = () => new URLSearchParams(location.hash.slice(1));
+let lastHash = location.hash;
+addEventListener('hashchange', () => {
+	const h = linkHash();
+	if (location.hash !== lastHash && ['at', 't', 'date', 'look'].some((k) => h.has(k))) location.reload();
+});
+
+// Place: #at=lat,lon[&place=…&tz=…] beats the saved place, which beats a guess from the time zone.
+(function initPlace() {
+	const q = linkParams();
+	if (location.search) {
+		try { history.replaceState(null, '', location.pathname + (q.toString() ? '#' + q : '')); lastHash = location.hash; } catch (e) { /* file:// */ }
+	}
 	const at = (q.get('at') || '').split(',').map(Number);
 	if (at.length === 2 && at.every(Number.isFinite) && Math.abs(at[0]) <= 90 && Math.abs(at[1]) <= 180) {
 		const tz = q.get('tz');
@@ -1098,8 +1118,9 @@ function showObject(sel) {
 		if (name !== 'Sun') {
 			const a = document.createElement('a');
 			a.className = 'pill accent';
-			// The orrery's ?t= is dynamical time (TT); this page's clock is UTC, so add ΔT.
-			a.href = `/?t=${(state.t + A.deltaT(state.t) / 86400).toFixed(5)}&view=top`;
+			// The orrery's t= is dynamical time (TT); this page's clock is UTC, so add ΔT. After "#", so a
+			// chosen date (perhaps a birthday) stays out of the server logs.
+			a.href = `/#t=${(state.t + A.deltaT(state.t) / 86400).toFixed(5)}&view=top`;
 			a.textContent = 'See why from space ›';
 			a.title = 'Open the 3D orrery at this moment, looking down on the solar system';
 			actions.append(a);
@@ -1409,7 +1430,7 @@ function skyLink(p, withLabel) {
 	q.set('tz', p.tz);
 	if (!state.live) q.set('t', state.t.toFixed(4));
 	q.set('look', `${state.look.az.toFixed(0)},${state.look.alt.toFixed(0)},${state.fov.toFixed(0)}`);
-	return `${location.origin}/night-sky/?${q}`;
+	return `${location.origin}/night-sky/#${q}`;
 }
 async function copyText(url, done) {
 	try { await navigator.clipboard.writeText(url); toast(done); } catch (e) { prompt('Copy this link', url); }

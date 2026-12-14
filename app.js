@@ -1242,12 +1242,27 @@ const orbitValue   = document.getElementById('orbitScaleValue');
 const rangeWarn    = document.getElementById('rangeWarn');
 const moonWarn     = document.getElementById('moonWarn');
 
-// ---- Restore a shared view (?t=…&show=…&light=…&size=…) -------------
+// ---- Restore a shared view (#t=…&show=…&light=…&size=…) -------------
 // Parsed before the controls initialise below so the filter, light and size
 // pick these up; the date (t) is applied where simDays is set, further down.
 // Precedence: URL params (a shared link is authoritative) > saved settings
 // (localStorage, written by saveSettings below) > defaults.
+// Since 2026-12-14 links carry the view after "#", which the browser never sends to the server, so a
+// date (a birthday, from /planets-on-your-birthday/) stays out of the server logs. Older "?" links still
+// open: both are read, the "#" winning, and the address is rewritten as a "#" one. Pasting a different "#"
+// view over the open page changes only the fragment, so that reloads it.
 const params = new URLSearchParams(location.search);
+new URLSearchParams(location.hash.slice(1)).forEach((v, k) => params.set(k, v));
+{
+	if (location.search) {
+		try { history.replaceState(null, '', location.pathname + (params.toString() ? '#' + params : '')); } catch { /* file:// */ }
+	}
+	const first = location.hash;
+	addEventListener('hashchange', () => {
+		const h = new URLSearchParams(location.hash.slice(1));
+		if (location.hash !== first && ['t', 'cam', 'follow', 'show', 'view'].some((k) => h.has(k))) location.reload();
+	});
+}
 const STORE_KEY = 'orrerySettings';
 let stored = null;
 try { stored = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { /* private mode / bad JSON */ }
@@ -1596,7 +1611,7 @@ shareBtn.addEventListener('click', async () => {
 	               controls.target.x, controls.target.y, controls.target.z]
 		.map(n => +n.toFixed(2)).join(','));
 	if (followTarget) sp.set('follow', followTarget.name);
-	const url = `${location.origin}${location.pathname}?${sp.toString()}`;
+	const url = `${location.origin}${location.pathname}#${sp.toString()}`;
 	try {
 		await navigator.clipboard.writeText(url);
 		shareBtn.textContent = '✓'; // flash confirmation in place of the icon
@@ -2593,7 +2608,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 // beside simDays). A time nobody has touched since it was "now" still opens the live sky.
 function syncSkyLinks() {
 	const chosen = simDays !== simNowAt && Math.abs(simDays - todayDays()) > 1 / 24;
-	const h = chosen ? `/night-sky/?t=${ttToUTC(simDays).toFixed(4)}` : '/night-sky/'; // the sky page's ?t= is UTC days
+	const h = chosen ? `/night-sky/#t=${ttToUTC(simDays).toFixed(4)}` : '/night-sky/'; // the sky page's t= is UTC days; after "#", out of the logs
 	for (const id of ['skyLink', 'skyRow']) {
 		const a = document.getElementById(id);
 		if (a && a.getAttribute('href') !== h) a.setAttribute('href', h);
