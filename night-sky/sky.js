@@ -118,7 +118,7 @@ const state = {
 
 // A link's settings ride after "#" (#at=…&t=…), which the browser never sends to the server, so a place
 // or a date (a birthday, from /planets-on-your-birthday/) stays out of the server logs. Until 2026-12-14
-// they rode after "?", and such links (planetarysky.com's redirect keeps them, the guide pages link with
+// they rode after "?", and such links (old bookmarks; the guide pages link with
 // ?date=) still work: both are read, the "#" winning, and the address is rewritten as a "#" one.
 function linkParams() {
 	const q = new URLSearchParams(location.search);

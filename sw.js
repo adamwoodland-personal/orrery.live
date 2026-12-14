@@ -10,7 +10,7 @@
 //  - Other images: CACHE-FIRST.
 //  - Bump CACHE on deploys that must wipe stale entries (activate deletes
 //    every other cache version), and on any that changes a texture.
-const CACHE = 'orrery-v44';
+const CACHE = 'orrery-v45';
 const CORE = [
 	'/',
 	'/index.html',
@@ -147,17 +147,23 @@ self.addEventListener('fetch', (e) => {
 
 	// Everything else: network-first with cache fallback; navigations fall
 	// back to the cached shell (share-link query strings and all).
+	// A page is stored and looked up under its address without the query or the "#"
+	// part (2026-12-14): an old ?at=/?date=/?t= link, or a #… one, must not leave the
+	// place or birthday in Cache Storage. The page is the same file whatever the query,
+	// so that copy is the clean page, and it serves any of its links offline.
+	const url = new URL(req.url);
+	const key = req.mode === 'navigate' ? url.origin + url.pathname : req;
 	e.respondWith(
 		fetch(req)
 			.then((res) => {
 				if (res.ok) {
 					const copy = res.clone();
-					e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)));
+					e.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)));
 				}
 				return res;
 			})
 			.catch(async () => {
-				const hit = await caches.match(req);
+				const hit = await caches.match(key);
 				if (hit) return hit;
 				if (req.mode === 'navigate') {
 					// Each app page falls back to its own cached shell (query strings and all).
