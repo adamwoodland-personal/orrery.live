@@ -99,7 +99,7 @@
       "name": "Where are the planets right now?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Orrery.live opens on today's date, so the planets you see are where they actually are right now. Hover or tap any planet and its tooltip gives a rough guide to where it sits in Earth's sky, judged from its angle to the Sun: an evening-sky or morning-sky object at the moment, up most of the night, or lost in the Sun's glare - plus its distance and light-travel time from Earth and its next opposition or greatest elongation. Whether you can actually see it from where you are also depends on your horizon and twilight, which the night sky page works out."
+        "text": "Orrery.live opens on today's date with the planets where they actually are right now, then lets time drift forward at half a day a second; press Today to return to this moment and hold it. Hover or tap any planet and its tooltip gives a rough guide to where it sits in Earth's sky, judged from its angle to the Sun: an evening-sky or morning-sky object at the moment, up most of the night, or lost in the Sun's glare - plus its distance and light-travel time from Earth and its next opposition or greatest elongation. Whether you can actually see it from where you are also depends on your horizon and twilight, which the night sky page works out."
       }
     },
     {
@@ -169,7 +169,12 @@
 	<div id="loading">Loading textures &amp; star catalogue…</div>
 	<div id="rangeWarn" role="status">⚠ Approximate positions — outside the 3000 BC – 3000 AD data range</div>
 
-	<div id="miniDate" hidden aria-hidden="true"></div>
+	<!-- Shown while the panel is collapsed: the date on screen, play/pause and a way back to today. -->
+	<div id="miniDate" role="group" aria-label="Date shown" hidden>
+		<button id="miniPlay" class="btn" title="Play time (Space)" aria-label="Play time"><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path id="miniPlayIcon" d="M3 1.6v8.8L10.4 6z" fill="currentColor"/><path id="miniPauseIcon" class="is-hidden" d="M2.6 1.6h2.4v8.8H2.6zM7 1.6h2.4v8.8H7z" fill="currentColor"/></svg></button>
+		<span id="miniText"><span id="miniWhen"></span><span id="miniRate"></span></span>
+		<button id="miniToday" class="btn" title="Back to the present moment (0)">Today</button>
+	</div>
 	<div id="moonWarn" role="status">⚠ Moon positions are fitted for 1900–2100 and drift outside it</div>
 	<div id="ui">
 		<div id="uiHeader">
@@ -263,7 +268,7 @@
 				</ul>
 			</div>
 			<div id="legend"><strong>Real data:</strong> planet positions from JPL's approximate orbital elements (fitted for 3000 BC – 3000 AD; within about half a degree, far closer for the inner planets); the background is 1,637 naked-eye stars (HYG catalogue) in their present-day sky positions. Orbit spacing &amp; body sizes are scaled for visibility — the <strong>Size</strong> &amp; <strong>Orbits</strong> sliders morph them to true scale relative to the Sun, moons' distances included. Rotation is tied to the date at each body's true sidereal rate &amp; direction (Venus, Uranus &amp; Pluto rotate retrograde), so pausing holds a fixed orientation. The terrestrial planets (Mercury, Venus, Earth, Mars) are oriented from their IAU rotational elements, so about the right longitude faces the Sun — Earth maps to real geography (simplified rotation models, so not to the minute). The giant planets, Pluto &amp; Ceres point their axes in the true directions — Saturn's rings and Uranus's sideways roll sit in their real planes — but their absolute facing is illustrative. The dwarf planets Ceres, Haumea, Makemake &amp; Eris use orbital elements from JPL Horizons (Ceres within 0.6° over 1900–2100, the others within 0.02°; they drift further from the present). Moons (toggle them in <strong>Show</strong>) ride their real orbital planes — each moon's local Laplace plane, its planet's equator or the ecliptic, from JPL's satellite tables — on mean orbits fitted to JPL Horizons for 1900–2100: most major moons within a few tenths of a degree (Mimas &amp; Miranda within 2°), most small moons within a few degrees, Himalia &amp; Nereid within 10–14°, and Janus &amp; Epimetheus, which swap orbits every four years, only illustrative. Each moon's tooltip gives its figure; outside 1900–2100 the phases drift. Triton &amp; Phoebe orbit retrograde. The Moon is placed by a lunar theory (Meeus, within 0.004° of JPL Horizons over 1900–2100) on its real, slowly turning ellipse, and Earth itself sits at its centre rather than the Earth–Moon barycentre that JPL's element table describes. Most moons keep one face to their planet; Hyperion tumbles chaotically and Pluto's small moons, Himalia, Phoebe &amp; Nereid spin at their own rates, drawn about illustrative axes. Planet orbit lines are redrawn as the orbital elements evolve, so each planet stays on its line even thousands of years from now. Zoom in on a planet to see its moons' orbit paths.</div>
-				<div id="datesNote"><strong>Dates &amp; time:</strong> the view opens at the current moment. Dates are in the modern (proleptic Gregorian) calendar, even before 1582 — history books usually quote Julian-calendar dates, which differ by days to a few weeks in ancient times. The orbits run on astronomical time (TT). From 1000 to 3000 AD the clock shows, and the date box takes, UTC, converted with ΔT = TT − UTC (about 69 seconds today, 35 minutes in 1000 AD and roughly an hour by 3000 AD; held at 69 seconds from 2025 to 2100, as JPL Horizons does). Outside that span, where ΔT grows to hours and is little more than a guess (about 10 hours around 1600 BC), the clock shows and takes TT itself, labelled TT, so those times are not civil clock times.</div>
+				<div id="datesNote"><strong>Dates &amp; time:</strong> the view opens at the current moment, then time drifts forward at half a day a second until you pause it or pick a date (Today returns to now and holds; a link to a date opens paused, and so does the page if your device asks for reduced motion). Dates are in the modern (proleptic Gregorian) calendar, even before 1582 — history books usually quote Julian-calendar dates, which differ by days to a few weeks in ancient times. The orbits run on astronomical time (TT). From 1000 to 3000 AD the clock shows, and the date box takes, UTC, converted with ΔT = TT − UTC (about 69 seconds today, 35 minutes in 1000 AD and roughly an hour by 3000 AD; held at 69 seconds from 2025 to 2100, as JPL Horizons does). Outside that span, where ΔT grows to hours and is little more than a guess (about 10 hours around 1600 BC), the clock shows and takes TT itself, labelled TT, so those times are not civil clock times.</div>
 				<div id="extrasNote"><strong>Comets &amp; spacecraft:</strong> comets use fixed orbital elements, so their orbit shapes are real but positions drift from truth away from the present (Halley's period is pinned to its 1986 and 2061 perihelia so that return lands on the right date). Spacecraft positions are interpolated between JPL Horizons positions 180 days apart (launch era – 2049, extended on their final heading beyond), so planetary flybys are smoothed; markers are symbols, not to scale. Because comet and probe paths span the whole system, the compact view maps their distances through the planets' own spacing — they cross each planet's displayed orbit exactly when they cross the real one. <strong>Trails</strong> trace each body's displayed path as time runs; the <strong>Upcoming</strong> events and the tooltips' "next opposition / greatest elongation" dates are computed live from the same orbital model (typically within a day or two of almanac values). They are geometry: whether a planet is visible from where you are also depends on your horizon and twilight, which the <a href="/night-sky/">night sky</a> page works out.</div>
 				<div id="kbdNote"><strong>Keyboard:</strong> Space play/pause · ← → ±1 day (Shift = month, Ctrl = year) · + − speed · 0 today · H home · F fullscreen · Esc stop following.</div>
 			<div id="disclaimer"><strong>Disclaimer:</strong> this is an educational visualisation. The data and model have not been independently verified and should not be relied upon for scientific, navigational or any other precise purpose.</div>
@@ -315,7 +320,7 @@
 		right-drag (or drag with two fingers) to pan, and hover or tap any body to read
 		live facts about it. Double-click a planet or moon to lock the camera onto it
 		and follow it as time plays.</p>
-		<p>It works as a solar system simulator and a live map in one: press play and the
+		<p>It works as a solar system simulator and a live map in one: let time run and the
 		planets move on their real orbits, or pause and read off where each one
 		is today.</p>
 
@@ -378,8 +383,9 @@
 		interactive 3D version you can explore in your browser.</p>
 
 		<h3>Where are the planets right now?</h3>
-		<p>Orrery.live opens on today's date, so the planets you see are where they
-		actually are right now. Hover or tap any planet and its tooltip gives a rough
+		<p>Orrery.live opens on today's date with the planets where they actually are
+		right now, then lets time drift forward at half a day a second; press Today to
+		return to this moment and hold it. Hover or tap any planet and its tooltip gives a rough
 		guide to where it sits in Earth's sky, judged from its angle to the Sun: an
 		evening-sky or morning-sky object at the moment, up most of the night, or lost
 		in the Sun's glare - plus its distance and light-travel time from Earth and its

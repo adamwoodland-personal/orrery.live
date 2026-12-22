@@ -1417,15 +1417,38 @@ document.addEventListener('pointerdown', (e) => {
 	saveSettings();
 	updateMiniDate();
 });
-// Phones, panel minimised, time running: a whisper of a date readout below the panel
-// so you can see where you have got to. Hidden while paused, expanded, or on desktop
-// (the desktop panel already shows the date).
+// Panel minimised (phones start that way): a time bar at the bottom centre, so the date on screen is
+// never a mystery. Green while time runs, panel-blue while paused, with play/pause and a way back to
+// today. Hidden while the panel is open, which shows the same things. The time of day is left out
+// while running: at half a day a second it is only a blur.
 const miniDate = document.getElementById('miniDate');
+const miniWhen = document.getElementById('miniWhen');
+const miniRate = document.getElementById('miniRate');
+const miniPlay = document.getElementById('miniPlay');
+const miniToday = document.getElementById('miniToday');
+const miniDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+const miniDayEra = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric', era: 'short' });
+const miniTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false });
+function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
 function updateMiniDate() {
-	const on = signedDps !== 0 && ui.classList.contains('collapsed');
-	if (on) miniDate.textContent = dateValue.textContent;
+	const on = ui.classList.contains('collapsed');
 	miniDate.hidden = !on;
+	if (!on) return;
+	const running = signedDps !== 0, clk = clockOf(simDays), d = daysToDate(clk.days);
+	setText(miniWhen, (d.getUTCFullYear() < 1000 ? miniDayEra : miniDay).format(d)); // AD/BC only where it is needed
+	setText(miniRate, running ? speedValue.textContent : `Paused · ${miniTime.format(d)} ${clk.scale}`);
+	miniDate.classList.toggle('running', running);
+	const label = running ? 'Pause time' : 'Play time';
+	if (miniPlay.getAttribute('aria-label') !== label) {
+		miniPlay.setAttribute('aria-label', label);
+		miniPlay.title = `${label} (Space)`;
+		document.getElementById('miniPauseIcon').classList.toggle('is-hidden', !running);
+		document.getElementById('miniPlayIcon').classList.toggle('is-hidden', running);
+	}
+	miniToday.hidden = !running && Math.abs(simDays - todayDays()) < 1 / 24; // already there
 }
+miniPlay.addEventListener('click', togglePlay);
+miniToday.addEventListener('click', goToday);
 // Saved preference wins; otherwise phones start collapsed so the orrery,
 // not the panel, is the first thing seen.
 setCollapsed(stored && typeof stored.collapsed === 'boolean'
@@ -1463,8 +1486,7 @@ document.addEventListener('keydown', (e) => {
 			break;
 		case ' ':
 			e.preventDefault();
-			if (signedDps !== 0) pausePlayback();
-			else { speedSlider.value = lastPlayVal; readSpeed(); } // resume at the last speed
+			togglePlay();
 			break;
 		case 'ArrowLeft':
 		case 'ArrowRight':
@@ -1480,7 +1502,7 @@ document.addEventListener('keydown', (e) => {
 			readSpeed();
 			break;
 		case '0':
-			pausePlayback(); simDays = simNowAt = todayDays(); refreshDateUI();
+			goToday();
 			break;
 		case 'h': case 'H':
 			goHome();
@@ -1507,11 +1529,14 @@ if (Number.isFinite(sharedT)) simDays = clampDays(sharedT);
 // The moment the orrery last showed "now" (on load, Today or the 0 key). While the time is untouched
 // the night-sky link opens the live sky, however long the tab has sat paused (see syncSkyLinks).
 let simNowAt = Number.isFinite(sharedT) ? NaN : simDays;
+// True only while the opening drift (below) runs untouched: that date is nobody's choice, so the
+// night-sky link stays on the live sky.
+let openingDrift = false;
 
 // One bidirectional time slider: −100 (rewind) … 0 (pause) … +100 (forward).
 // `signedDps` is the signed simulated days/second; 0 means paused.
 const DEAD = 7;                       // snap-to-zero latch half-width around centre
-const MIN_DPS = 0.25, MAX_DPS = 1000; // magnitude range outside the dead zone
+const MIN_DPS = 0.2445, MAX_DPS = 1000; // magnitude range outside the dead zone (the minimum puts slider 15 on 0.50)
 let signedDps = 0;
 let lastPlayVal = 60;                 // last non-zero slider value (Space resumes here)
 
@@ -1557,6 +1582,8 @@ function updateMoonWarn() {
 }
 
 function readSpeed() {
+	openingDrift = false;             // every change of speed or date comes through here
+	syncSkyLinks();                   // so a moment paused on goes with the link at once
 	let v = parseFloat(speedSlider.value);
 	if (Math.abs(v) <= DEAD) {        // latch: snap the thumb to dead-centre = paused
 		v = 0;
@@ -1568,16 +1595,31 @@ function readSpeed() {
 	signedDps = Math.sign(v) * dps;
 	lastPlayVal = v; // remembered so the Space shortcut can resume at this speed
 	speedValue.textContent = `${v > 0 ? '▶' : '◀'} ${fmtSpeed(dps)}`;
+	updateMiniDate();
 }
 // A shared ?speed= restores mid-play sharing: apply it to the slider before
 // the initial read, so the link opens animating at the shared rate.
 const speedParam = parseFloat(params.get('speed'));
 if (Number.isFinite(speedParam)) speedSlider.value = Math.max(-100, Math.min(100, speedParam));
 speedSlider.addEventListener('input', readSpeed);
+// A fresh visit to the present opens with time drifting forward at half a day a second, so the model
+// is visibly alive. Not for a link to a date (?t=) or with its own ?speed=, nor for anyone whose
+// device asks for reduced motion. Any date or speed change ends it for good (Today and the events
+// menu pause, as ever).
+const OPENING_SPEED = 15; // slider position of 0.50 days/sec
+const openDrifting = !Number.isFinite(sharedT) && !Number.isFinite(speedParam) &&
+	!matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (openDrifting) speedSlider.value = OPENING_SPEED;
 readSpeed();
+openingDrift = openDrifting;
 // Jumping to a date stops playback so the chosen moment holds still.
 function pausePlayback() { speedSlider.value = 0; readSpeed(); }
-todayBtn.addEventListener('click', () => { pausePlayback(); simDays = simNowAt = todayDays(); refreshDateUI(); });
+function goToday() { pausePlayback(); simDays = simNowAt = todayDays(); refreshDateUI(); }
+function togglePlay() {
+	if (signedDps !== 0) pausePlayback();
+	else { speedSlider.value = lastPlayVal; readSpeed(); } // resume at the last speed
+}
+todayBtn.addEventListener('click', goToday);
 // Exact stepping: ±1 day / month / year (pauses playback so the step holds).
 // Month and year steps use real calendar arithmetic, so +1m from 15 Jan lands
 // on 15 Feb, and stepping works across the AD/BC boundary. Shared by the
@@ -2334,6 +2376,8 @@ window.addEventListener('resize', () => {
 
 // ---- Animation -------------------------------------------------------
 const timer = new THREE.Timer(); // THREE.Clock is deprecated; Timer needs update() each frame
+timer.connect(document);         // time stands still while the tab is hidden, not a leap on return
+const MAX_STEP = 0.25;           // s; the first frame (loading, shader builds) or a stall must not leap either
 const _MUP = new THREE.Vector3(0, 1, 0);
 const _md = new THREE.Vector3(), _my = new THREE.Vector3(), _mz = new THREE.Vector3();
 const _mbasis = new THREE.Matrix4(), _mq = new THREE.Quaternion();
@@ -2579,7 +2623,7 @@ function start() {
 	renderer.setAnimationLoop(() => {
 		timer.update();
 		const delta = timer.getDelta();
-		if (signedDps !== 0) { simDays += delta * signedDps; refreshDateUI(); refreshTooltip(); }
+		if (signedDps !== 0) { simDays += Math.min(delta, MAX_STEP) * signedDps; refreshDateUI(); refreshTooltip(); }
 		placeBodies();
 		updateFollow(delta);
 		updateTrails();
@@ -2607,7 +2651,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 // refreshDateUI calls this early in start-up, before this point has run (simNowAt sits
 // beside simDays). A time nobody has touched since it was "now" still opens the live sky.
 function syncSkyLinks() {
-	const chosen = simDays !== simNowAt && Math.abs(simDays - todayDays()) > 1 / 24;
+	const chosen = !openingDrift && simDays !== simNowAt && Math.abs(simDays - todayDays()) > 1 / 24;
 	const h = chosen ? `/night-sky/#t=${ttToUTC(simDays).toFixed(4)}` : '/night-sky/'; // the sky page's t= is UTC days; after "#", out of the logs
 	for (const id of ['skyLink', 'skyRow']) {
 		const a = document.getElementById(id);

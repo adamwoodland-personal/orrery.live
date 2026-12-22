@@ -10,7 +10,7 @@
 //  - Other images: CACHE-FIRST.
 //  - Bump CACHE on deploys that must wipe stale entries (activate deletes
 //    every other cache version), and on any that changes a texture.
-const CACHE = 'orrery-v45';
+const CACHE = 'orrery-v46';
 const CORE = [
 	'/',
 	'/index.html',

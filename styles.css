@@ -283,24 +283,34 @@ canvas { display: block; }
 #moonWarn { top: 56px; background: rgba(150, 96, 12, 0.94); border: 1px solid rgba(240, 190, 110, 0.7); }
 #rangeWarn.show, #moonWarn.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* Phones only: subtle date/time under the minimised panel while time is running
-   (desktop's open panel already shows the date; app.js gates on collapsed+playing). */
-#miniDate { display: none; }
+/* Time bar, bottom centre, while the panel is collapsed (app.js, updateMiniDate): panel-blue when
+   paused, green while time runs. The text has a fixed width so nothing shifts as the date changes. */
+#miniDate {
+	position: fixed; z-index: 8;
+	left: 50%; transform: translateX(-50%);
+	bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+	display: flex; align-items: center; gap: 10px;
+	padding: 6px 8px; border-radius: 12px;
+	font: 13px/1.3 -apple-system, "Segoe UI", system-ui, sans-serif;
+	color: #edf2ff; white-space: nowrap; user-select: none;
+	background: rgba(4, 8, 18, 0.82);
+	border: 1px solid rgba(138, 172, 255, 0.28);
+	backdrop-filter: blur(8px);
+	box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+	transition: background-color .2s ease, border-color .2s ease;
+}
+#miniDate[hidden], #miniToday[hidden] { display: none; }
+#miniDate.running { background: rgba(10, 58, 40, 0.88); border-color: rgba(120, 225, 170, 0.55); }
+#miniText { display: flex; flex-direction: column; min-width: 138px; text-align: center; font-variant-numeric: tabular-nums; }
+#miniWhen { font-weight: 600; font-size: 14px; }
+#miniRate { font-size: 11.5px; opacity: .8; }
+#miniDate.running #miniRate { color: #a9f0cb; opacity: 1; }
+#miniPlay { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; }
+#miniPlay svg { display: block; }
+#miniToday { height: 36px; padding: 0 11px; }
+/* Phones: one row up, clear of the Night sky link and the fullscreen button. */
 @media (max-width: 600px) {
-	#miniDate:not([hidden]) {
-		display: block;
-		position: fixed;
-		top: 56px; left: 8px;
-		z-index: 8;
-		font: 11px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif;
-		color: rgba(237, 242, 255, 0.72);
-		background: rgba(4, 8, 18, 0.55);
-		border: 1px solid rgba(138, 172, 255, 0.14);
-		border-radius: 8px;
-		padding: 3px 9px;
-		pointer-events: none;
-		backdrop-filter: blur(6px);
-	}
+	#miniDate { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Small screens: tighter panel and warnings. The panel also starts collapsed
