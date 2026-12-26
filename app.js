@@ -1420,7 +1420,7 @@ document.addEventListener('pointerdown', (e) => {
 // Panel minimised (phones start that way): a time bar at the bottom centre, so the date on screen is
 // never a mystery. Green while time runs, panel-blue while paused, with play/pause and a way back to
 // today. Hidden while the panel is open, which shows the same things. The time of day is left out
-// while running: at half a day a second it is only a blur.
+// while running, when it is only a blur.
 const miniDate = document.getElementById('miniDate');
 const miniWhen = document.getElementById('miniWhen');
 const miniRate = document.getElementById('miniRate');
@@ -1529,14 +1529,11 @@ if (Number.isFinite(sharedT)) simDays = clampDays(sharedT);
 // The moment the orrery last showed "now" (on load, Today or the 0 key). While the time is untouched
 // the night-sky link opens the live sky, however long the tab has sat paused (see syncSkyLinks).
 let simNowAt = Number.isFinite(sharedT) ? NaN : simDays;
-// True only while the opening drift (below) runs untouched: that date is nobody's choice, so the
-// night-sky link stays on the live sky.
-let openingDrift = false;
 
 // One bidirectional time slider: −100 (rewind) … 0 (pause) … +100 (forward).
 // `signedDps` is the signed simulated days/second; 0 means paused.
 const DEAD = 7;                       // snap-to-zero latch half-width around centre
-const MIN_DPS = 0.2445, MAX_DPS = 1000; // magnitude range outside the dead zone (the minimum puts slider 15 on 0.50)
+const MIN_DPS = 0.25, MAX_DPS = 1000; // magnitude range outside the dead zone
 let signedDps = 0;
 let lastPlayVal = 60;                 // last non-zero slider value (Space resumes here)
 
@@ -1582,7 +1579,6 @@ function updateMoonWarn() {
 }
 
 function readSpeed() {
-	openingDrift = false;             // every change of speed or date comes through here
 	syncSkyLinks();                   // so a moment paused on goes with the link at once
 	let v = parseFloat(speedSlider.value);
 	if (Math.abs(v) <= DEAD) {        // latch: snap the thumb to dead-centre = paused
@@ -1602,16 +1598,7 @@ function readSpeed() {
 const speedParam = parseFloat(params.get('speed'));
 if (Number.isFinite(speedParam)) speedSlider.value = Math.max(-100, Math.min(100, speedParam));
 speedSlider.addEventListener('input', readSpeed);
-// A fresh visit to the present opens with time drifting forward at half a day a second, so the model
-// is visibly alive. Not for a link to a date (?t=) or with its own ?speed=, nor for anyone whose
-// device asks for reduced motion. Any date or speed change ends it for good (Today and the events
-// menu pause, as ever).
-const OPENING_SPEED = 15; // slider position of 0.50 days/sec
-const openDrifting = !Number.isFinite(sharedT) && !Number.isFinite(speedParam) &&
-	!matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (openDrifting) speedSlider.value = OPENING_SPEED;
-readSpeed();
-openingDrift = openDrifting;
+readSpeed(); // no ?speed=: the slider sits at 0, so the page opens paused until the visitor presses play
 // Jumping to a date stops playback so the chosen moment holds still.
 function pausePlayback() { speedSlider.value = 0; readSpeed(); }
 function goToday() { pausePlayback(); simDays = simNowAt = todayDays(); refreshDateUI(); }
@@ -2651,7 +2638,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 // refreshDateUI calls this early in start-up, before this point has run (simNowAt sits
 // beside simDays). A time nobody has touched since it was "now" still opens the live sky.
 function syncSkyLinks() {
-	const chosen = !openingDrift && simDays !== simNowAt && Math.abs(simDays - todayDays()) > 1 / 24;
+	const chosen = simDays !== simNowAt && Math.abs(simDays - todayDays()) > 1 / 24;
 	const h = chosen ? `/night-sky/#t=${ttToUTC(simDays).toFixed(4)}` : '/night-sky/'; // the sky page's t= is UTC days; after "#", out of the logs
 	for (const id of ['skyLink', 'skyRow']) {
 		const a = document.getElementById(id);
