@@ -1,5 +1,5 @@
 // Orbital model for orrery.live's guide pages (/now/, /planetary-alignment/).
-// Generated from app.js on 2026-11-01: the element table is a verbatim copy of the
+// Generated from app.js on 2026-12-30: the element table is a verbatim copy of the
 // planetsData `el` rows there (JPL/Standish long-range Keplerian elements,
 // fitted for 3000 BC – 3000 AD) and heliocentric() is the same Kepler solver,
 // so the text pages agree with the 3D view without loading three.js. The
@@ -163,24 +163,28 @@ export function isRetrograde(name, days) {
 	return wrap180(geocentric(name, days + 1).lon - geocentric(name, days - 1).lon) < 0;
 }
 // Next opposition of an outer planet (Earth passing it in heliocentric
-// longitude), scanning daily from `from`. Returns days since J2000 or null.
+// longitude), scanning daily from `from`. Returns the instant of the crossing, in days since
+// J2000, or null (until 2026-12-30 it returned the first sample after it, up to a day late).
+// This model puts Saturn's up to four hours out, so pages print the dates from nextEvent() in
+// night-sky/astro.js, which starts from these two scans and refines them.
 export function nextOpposition(name, from) {
 	const diff = (d) => { const p = helio(name, d), e = helio('Earth', d); return wrap180((Math.atan2(p.y, p.x) - Math.atan2(e.y, e.x)) * RAD); };
 	let prev = diff(from);
 	for (let d = from + 1; d <= from + 900; d++) { // Mars's synodic gaps reach ~811 days
 		const cur = diff(d);
-		if (Math.abs(prev) < 60 && Math.abs(cur) < 60 && Math.sign(cur) !== Math.sign(prev)) return d;
+		if (Math.abs(prev) < 60 && Math.abs(cur) < 60 && Math.sign(cur) !== Math.sign(prev)) return d - cur / (cur - prev);
 		prev = cur;
 	}
 	return null;
 }
-// Next greatest elongation of an inner planet: { days, east } or null.
+// Next greatest elongation of an inner planet: { days, east } or null. The instant is the top of
+// the parabola through the three daily samples round it.
 export function nextElongation(name, from, minDeg) {
 	const el = (d) => Math.abs(geocentric(name, d).elong);
 	let e0 = el(from), e1 = el(from + 1);
 	for (let d = from + 2; d <= from + 700; d++) {
 		const e2 = el(d);
-		if (e1 > e0 && e1 >= e2 && e1 > minDeg) return { days: d - 1, east: geocentric(name, d - 1).elong > 0 };
+		if (e1 > e0 && e1 >= e2 && e1 > minDeg) return { days: d - 1 + 0.5 * (e0 - e2) / (e0 - 2 * e1 + e2), east: geocentric(name, d - 1).elong > 0 };
 		e0 = e1; e1 = e2;
 	}
 	return null;

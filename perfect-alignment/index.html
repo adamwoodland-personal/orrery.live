@@ -140,7 +140,7 @@
 		<figcaption><strong>About March 141241 BC: all eight planets within 8.8° of one line through the Sun.</strong> The tightest line in the whole search. Mercury, Jupiter, Saturn and Neptune sit on one side of the Sun (longitudes 187° to 194°), Venus, Earth, Mars and Uranus on the other (9° to 16°). At this distance in time the integration is good to about half a degree.</figcaption>
 	</figure>
 	<p>Closer to home, the best line through the Sun in the orrery’s 6,000 years was on <a href="/?t=-409727.4&amp;show=planet,labels,milkyway&amp;view=top">16 March 878 AD</a>, all eight within 15.7°: Mercury, Venus, Saturn and Neptune on one side, Earth, Mars, Jupiter and Uranus on the other. The best in JPL’s 20,000 years is <a href="/?t=-1943433.9&amp;show=planet,labels,milkyway&amp;view=top">22 January 3322 BC</a>, 13.4°, with Mars alone on the far side of the Sun; it is just outside the orrery’s fitted range, so it shows with an “approximate” note. The next good ones are not far off: <a href="/?t=29045.8&amp;show=planet,labels,milkyway&amp;view=top">11 July 2079</a>, all eight within 22° of one line with Mars and Neptune on the far side, and <a href="/?t=61774.13&amp;show=planet,labels,milkyway&amp;view=top">17 February 2169</a>, within 20.5°, with Venus, Earth and Jupiter on the far side. After those, the next within 12° is on 19 March 11603 AD, the tightest for more than 140,000 years either side.</p>
-	<div class="tablewrap">
+	<div class="tablewrap" tabindex="0" role="region" aria-label="Lines through the Sun within 12°">
 		<table class="stack">
 			<thead><tr><th scope="col">When</th><th scope="col" class="num">All eight within</th><th scope="col">On one side of the Sun</th><th scope="col">On the other side</th></tr></thead>
 			<tbody>
@@ -163,7 +163,7 @@
 
 	<h2>How rare is each level?</h2>
 	<p>The two-million-year run, together with a simplified model of the planets’ motion run long enough to count even the rarest groupings directly, gives a clean rule: the number of separate groupings tighter than an angle falls as the <strong>sixth power</strong> of the angle. Halve the angle you ask for and you wait 64 times longer. The reason it is the sixth: the share of time eight random directions spend within an angle θ falls as the seventh power, 8 × (θ/360)⁷, but the tighter a grouping, the faster Mercury sweeps through it, so each one is also shorter, and the number of separate occasions falls one power more slowly. In that idealised model, averaged over every possible starting arrangement of the planets, letting the Sun sit anywhere on the line multiplies the expected count by exactly 2⁷ = 128, one for each way the other seven planets can be shared between the two sides; actual counts come close to it (about 127 at 5° in the long runs).</p>
-	<div class="tablewrap">
+	<div class="tablewrap" tabindex="0" role="region" aria-label="How rare each level is">
 		<table class="stack">
 			<thead><tr><th scope="col">All eight within</th><th scope="col" class="num">One side: found in 2 million years</th><th scope="col" class="num">One side: mean wait</th><th scope="col" class="num">Line through the Sun: found in 2 million years</th><th scope="col" class="num">Line through the Sun: mean wait</th></tr></thead>
 			<tbody>
@@ -186,7 +186,7 @@
 
 	<h2>The thirteen one-sided groupings within 25°</h2>
 	<p>Every grouping of all eight planets on one side of the Sun within 25°, found between 998000 BC and 999999 AD. Years this far out are counted in Julian years of 365.25 days from 2000 (the calendar year would differ by about 20 years per million years) and the months are approximate; the years are solid, but see the note on accuracy below before trusting the exact arrangement of the inner planets on the farthest dates.</p>
-	<div class="tablewrap">
+	<div class="tablewrap" tabindex="0" role="region" aria-label="One-sided groupings within 25°">
 		<table>
 			<thead><tr><th scope="col">When</th><th scope="col" class="num">All eight within</th><th scope="col">Note</th></tr></thead>
 			<tbody>
@@ -215,7 +215,7 @@
 		<li><strong>9999 BC to 9999 AD: JPL’s DE441 ephemeris.</strong> This is the same numerical ephemeris that spacecraft navigation uses, served by JPL’s Horizons system for those dates (DE441 itself spans 13201 BC to 17191 AD), and it is as close to ground truth as exists. Every event on this page inside that span was measured on it, from yearly positions with each orbit followed between them, and the 1596 BC, 5753 AD and 878 AD widths were rechecked on positions every ten minutes direct from JPL. The 5753 AD record, the 1596 BC and 1128 AD groupings, and the lines of 3322 BC, 878 AD, 2079 and 2169 come from here.</li>
 		<li><strong>998000 BC to 999999 AD: a purpose-built integration.</strong> To go further, the Sun, the eight planets, Pluto and the three largest asteroids were integrated forward and backward from JPL’s starting state with a high-order symplectic integrator, including general relativity, the Sun’s oblateness, the Moon’s pull on the Earth and the Sun’s slow loss of mass. Run across the 20,000 years that DE441 covers, it reproduces JPL’s longitudes to within about 0.0014° for every planet, which is the check that it can be trusted beyond. Its error then grows with time; the table below estimates how much.</li>
 	</ul>
-	<div class="tablewrap">
+	<div class="tablewrap" tabindex="0" role="region" aria-label="How far the integration can be trusted">
 		<table>
 			<thead><tr><th scope="col">Years from now</th><th scope="col" class="num">Mercury</th><th scope="col" class="num">Venus, Earth, Mars</th><th scope="col" class="num">Jupiter to Neptune</th></tr></thead>
 			<tbody>

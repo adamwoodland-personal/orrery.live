@@ -125,7 +125,7 @@ function ageView(p, today) {
 	});
 	return [
 		['p', null, `From ${longDate(p.days)} to ${longDate(today)} is ${elapsed.toLocaleString('en-GB')} days. In that time the Earth has gone round the Sun ${ageText(earthAge)} times, carrying you about ${num(elapsed * KM_PER_DAY / 1e9, 1)} billion km.`],
-		['div', { class: 'tablewrap' }, ['table', { class: 'stack ages' },
+		['div', { class: 'tablewrap', tabindex: '0', role: 'region', 'aria-label': 'Your age on each planet' }, ['table', { class: 'stack ages' },
 			['thead', null, ['tr', null, ['th', { scope: 'col' }, 'World'], ['th', { scope: 'col' }, 'Your age there'], ['th', { scope: 'col' }, 'One year there'], ['th', { scope: 'col' }, 'Next birthday there']]],
 			['tbody', null, rows]]]
 	];

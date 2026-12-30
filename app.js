@@ -7,6 +7,7 @@ import { OrbitControls } from './lib/jsm/controls/OrbitControls.js';
 import { STARS } from './stars.js';
 import { CLINES } from './constellations.js';
 import { TRAJ } from './spacecraft.js';
+import { nextEvent } from './night-sky/astro.js'; // the next opposition or greatest elongation
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -779,10 +780,10 @@ function radialDisplay(rAU) {
 }
 
 // =====================================================================
-//  Comets. Real orbital elements (J2000-era osculating values); comet
+//  Comets. Real orbital elements (osculating values, J2000 ecliptic); comet
 //  orbits evolve chaotically between apparitions, so positions are
-//  approximate — increasingly so far from the present. tpJD = a recent
-//  perihelion (JD). Fed through the same Kepler solver as the planets.
+//  approximate — increasingly so far from the present. tpJD = a perihelion
+//  near the present (JD). Fed through the same Kepler solver as the planets.
 // =====================================================================
 const cometsData = [
 	// Halley: the two-body period from `a` (75.3 yr) would put the next perihelion
@@ -791,21 +792,34 @@ const cometsData = [
 	// and the events menu agree on the date.
 	{ name: "Halley's Comet", desig: '1P/Halley', a: 17.834, e: 0.96714, inc: 162.262, node: 58.42, argp: 111.33, tpJD: 2446470.95, periodD: 27563.05, size: 0.09, color: '#c7dcec',
 	  fact: 'The famous once-in-a-lifetime comet, returning every ~76 years; recorded since at least 240 BC and embroidered into the Bayeux Tapestry. Next perihelion: 2061.' },
-	{ name: 'Comet Encke', desig: '2P/Encke', a: 2.215, e: 0.8483, inc: 11.78, node: 334.57, argp: 186.54, tpJD: 2460239.5, size: 0.06, color: '#b8c4c9',
+	// Encke and 67P: JPL Horizons elements for 1 Jan 2027 (2P solution K273/40, 67P K284/1), so their
+	// next returns fall on JPL's dates, 10 Feb 2027 and 9 Apr 2028. Encke's period is pinned to the
+	// 2027 → 2030 interval, 67P's to 2021 → 2028. Jupiter keeps moving both: refresh them after each
+	// return (67P's 2034 one would be seven weeks early on these).
+	{ name: 'Comet Encke', desig: '2P/Encke', a: 2.21777, e: 0.847333, inc: 11.3478, node: 334.0195, argp: 187.2890, tpJD: 2461446.727, periodD: 1206.868, size: 0.06, color: '#b8c4c9',
 	  fact: 'The shortest-period comet known (3.3 years); its debris stream feeds the Taurid meteor showers.' },
 	{ name: 'Comet Hale–Bopp', desig: 'C/1995 O1', a: 186, e: 0.99509, inc: 89.43, node: 282.47, argp: 130.59, tpJD: 2450539.5, size: 0.08, color: '#d8e2ea',
 	  fact: 'The great comet of 1997, visible to the naked eye for a record 18 months; it won’t return for roughly 2,500 years.' },
-	{ name: 'Comet 67P', desig: '67P/Churyumov–Gerasimenko', a: 3.463, e: 0.64102, inc: 7.04, node: 50.19, argp: 12.78, tpJD: 2457247.5, size: 0.05, color: '#a9a29a',
+	// 67P passed 0.38 AU from Jupiter on 11 Nov 2018, which moved it on to its present orbit. `past` is
+	// the one before, which Rosetta flew beside; the swap moves the comet 0.1 AU.
+	{ name: 'Comet 67P', desig: '67P/Churyumov–Gerasimenko', a: 3.458982, e: 0.649428, inc: 3.8658, node: 36.2822, argp: 22.2416, tpJD: 2461871.13, periodD: 2350.55,
+	  past: { untilJD: 2458434.37, a: 3.463, e: 0.64102, inc: 7.04, node: 50.19, argp: 12.78, tpJD: 2457247.59 }, size: 0.05, color: '#a9a29a',
 	  fact: 'The duck-shaped comet orbited by ESA’s Rosetta, whose Philae lander made the first-ever comet touchdown in 2014.' }
 ];
+// A set of elements as the comet object carries it: the values themselves, the
+// perihelion and period in days, and `el`, the rows the Kepler solver takes.
+function cometOrbit({ a, e, inc, node, argp, tpJD, periodD }) {
+	const tpDays = tpJD - J2000;
+	periodD = periodD || Math.pow(a, 1.5) * 365.25; // two-body unless pinned above
+	const nDay = 360 / periodD;                   // deg/day
+	const peri = node + argp;                     // longitude of perihelion
+	const L0 = peri + (0 - tpDays) * nDay;        // mean longitude at J2000
+	return { a, e, inc, node, argp, tpDays, periodD, el: { a: [a, 0], e: [e, 0], I: [inc, 0], L: [L0, nDay * 36525], peri: [peri, 0], node: [node, 0] } };
+}
 const cometObjs = [];
 for (const c of cometsData) {
-	c.tpDays = c.tpJD - J2000;
-	c.periodD = c.periodD || Math.pow(c.a, 1.5) * 365.25; // two-body unless pinned above
-	const nDay = 360 / c.periodD;                 // deg/day
-	const peri = c.node + c.argp;                 // longitude of perihelion
-	const L0 = peri + (0 - c.tpDays) * nDay;      // mean longitude at J2000
-	c.el = { a: [c.a, 0], e: [c.e, 0], I: [c.inc, 0], L: [L0, nDay * 36525], peri: [peri, 0], node: [c.node, 0] };
+	if (c.past) { c.until = c.past.untilJD - J2000; c.before = cometOrbit(c.past); c.after = cometOrbit(c); }
+	Object.assign(c, cometOrbit(c));
 	c.type = 'Comet';
 	c.comet = true;
 	const mesh = new THREE.Mesh(
@@ -823,6 +837,19 @@ for (const c of cometsData) {
 	c.orbitLine.visible = false;
 	scene.add(c.orbitLine);
 	cometObjs.push(c);
+}
+// 67P's orbit before or after its 2018 pass of Jupiter, whichever the date calls for.
+function setCometOrbit(c) {
+	const orbit = simDays < c.until ? c.before : c.after;
+	if (c.el === orbit.el) return;
+	Object.assign(c, orbit);
+	updateCometOrbits();
+}
+// Next perihelion after a model time (days since J2000).
+function nextPerihelion(c, days) {
+	const after = (o, d) => o.tpDays + Math.ceil((d - o.tpDays) / o.periodD) * o.periodD;
+	const t = after(c, days);
+	return c.past && days < c.until && t >= c.until ? after(c.after, c.until) : t; // the next one is on the new orbit
 }
 // Rebuild comet orbit paths for the current radial mapping. Sampled in
 // eccentric anomaly (naturally dense near perihelion), each point mapped
@@ -1471,8 +1498,10 @@ aboutClose.addEventListener('click', () => setAbout(false));
 // Keyboard shortcuts (documented in About & credits). Form controls keep
 // the keys they actually use: text/date inputs and selects take everything,
 // while checkboxes and buttons only claim Space/Enter — so shortcuts keep
-// working after clicking a Show toggle.
+// working after clicking a Show toggle. Ctrl, Cmd and Alt combinations belong to
+// the browser (zoom, find, Back); the one exception is Ctrl + ← →, a year.
 document.addEventListener('keydown', (e) => {
+	if (e.metaKey || e.altKey || (e.ctrlKey && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
 	const el = e.target, tag = el && el.tagName;
 	if (tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && el.type !== 'checkbox')) {
 		if (e.key === 'Escape') el.blur();
@@ -1748,60 +1777,25 @@ const EVENTS = [
 const eventFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric', era: 'short' });
 const eventsSel = document.getElementById('events');
 
-// ---- Sky-event scanners, shared by the Upcoming menu and tooltips -----
 const RAD2DEG = 180 / Math.PI;
 function wrap180(x) { return ((x + 180) % 360 + 360) % 360 - 180; }
 const _helioPos = (el, d) => heliocentric(el, d / 36525);
-// Geocentric elongation (deg) of a body from the Sun, and whether it sits
-// east of the Sun (evening sky) or west (morning sky).
-function elongationAt(el, d) {
-	const p = _helioPos(el, d), e = _helioPos(bodyByName['Earth'].planet.el, d);
-	const dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z;
-	const dot = dx * -e.x + dy * -e.y + dz * -e.z;
-	const m = Math.sqrt((dx * dx + dy * dy + dz * dz) * (e.x * e.x + e.y * e.y + e.z * e.z));
-	return {
-		deg: Math.acos(Math.max(-1, Math.min(1, dot / m))) * RAD2DEG,
-		east: wrap180((Math.atan2(dy, dx) - Math.atan2(-e.y, -e.x)) * RAD2DEG) > 0
-	};
-}
-// Next opposition of an outer planet (Earth passing it in heliocentric
-// longitude), scanning daily from `from`. Returns days-since-J2000 or null.
-function nextOpposition(el, from) {
-	const earthEl = bodyByName['Earth'].planet.el;
-	const diff = (d) => {
-		const p = _helioPos(el, d), e = _helioPos(earthEl, d);
-		return wrap180((Math.atan2(p.y, p.x) - Math.atan2(e.y, e.x)) * RAD2DEG);
-	};
-	let prev = diff(from);
-	for (let d = from + 1; d <= from + 900; d++) { // Mars's synodic gaps reach ~811 days
-		const cur = diff(d);
-		if (Math.abs(prev) < 60 && Math.abs(cur) < 60 && Math.sign(cur) !== Math.sign(prev)) return d;
-		prev = cur;
-	}
-	return null;
-}
-// Next greatest elongation of an inner planet. Returns {days, east} or null.
-function nextElongation(el, from, minDeg) {
-	let e0 = elongationAt(el, from).deg, e1 = elongationAt(el, from + 1).deg;
-	for (let d = from + 2; d <= from + 700; d++) {
-		const e2 = elongationAt(el, d).deg;
-		if (e1 > e0 && e1 >= e2 && e1 > minDeg) return { days: d - 1, east: elongationAt(el, d - 1).east };
-		e0 = e1; e1 = e2;
-	}
-	return null;
+// A planet's next opposition (Mars outwards) or greatest elongation (Mercury and Venus) for a
+// model time, shared by the Upcoming menu and the tooltips; /now/ calls the same nextEvent().
+// `days` is the instant (model time), `day` its UTC day, the date that is printed; `east` is
+// true or false for an evening or morning elongation, undefined for an opposition.
+const utcDay = (d) => Math.floor(d + 0.5); // J2000 is noon
+function nextSkyEvent(name, simD) {
+	const ev = nextEvent(name, ttToUTC(simD));
+	return ev && { days: utcToTT(ev.days), day: utcDay(ev.days), east: ev.east };
 }
 
-// ---- Upcoming events, computed live from the orbital model ------------
+// ---- Upcoming events, computed live ------------------------------------
 function computeUpcoming() {
 	const out = [];
-	const start = Math.floor(todayDays());
-	for (const nm of ['Mars', 'Jupiter', 'Saturn']) {
-		const d = nextOpposition(bodyByName[nm].planet.el, start);
-		if (d !== null) out.push({ days: d, show: ['planet'], note: `${nm} at opposition` });
-	}
-	for (const nm of ['Mercury', 'Venus']) {
-		const ge = nextElongation(bodyByName[nm].planet.el, start, nm === 'Venus' ? 40 : 15);
-		if (ge) out.push({ days: ge.days, show: ['planet'], note: `${nm}: greatest ${ge.east ? 'evening' : 'morning'} elongation` });
+	for (const nm of ['Mars', 'Jupiter', 'Saturn', 'Mercury', 'Venus']) {
+		const ev = nextSkyEvent(nm, todayDays());
+		if (ev) out.push({ days: ev.days, show: ['planet'], note: ev.east === undefined ? `${nm} at opposition` : `${nm}: greatest ${ev.east ? 'evening' : 'morning'} elongation` });
 	}
 	out.sort((a, b) => a.days - b.days);
 	return out;
@@ -1809,9 +1803,7 @@ function computeUpcoming() {
 // Halley's next perihelion, from the model's own elements. Decades away, so
 // it files by era alongside the curated list rather than under Upcoming.
 function nextHalley() {
-	const h = cometsData[0];
-	const k = Math.ceil((todayDays() - h.tpDays) / h.periodD);
-	return { days: h.tpDays + k * h.periodD, show: ['planet', 'comets'], note: "Halley's Comet at perihelion" };
+	return { days: nextPerihelion(cometsData[0], todayDays()), show: ['planet', 'comets'], note: "Halley's Comet at perihelion" };
 }
 
 // Group the menu: computed Upcoming first, then the curated list by era.
@@ -1968,31 +1960,24 @@ function earthRelRows(p) {
 	       `<dt>In the sky</dt><dd>${sky}</dd>`;
 }
 // "Next opposition / greatest elongation" row for the planets, cached per body
-// as {from, until, hit} so hovering doesn't rescan every frame while time
-// plays. An entry is valid only while the sim time sits between the scan start
-// and the event itself, so a passed event is rescanned at once and nothing in
-// the next day or two can be skipped; a miss (null) is retried after 15 days.
-const NEXT_KIND = { Mercury: 'elong', Venus: 'elong', Mars: 'opp', Jupiter: 'opp', Saturn: 'opp', Uranus: 'opp', Neptune: 'opp' };
+// as {from, to, hit} (UTC days) so hovering doesn't rescan every frame while time
+// plays. An entry is valid only from the day of the scan to the day of the event,
+// so a passed event is rescanned at once; a miss (null) is retried after 15 days.
+const NEXT_KIND = new Set(['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']);
 const nextEvCache = new Map();
 function nextEventRow(name) {
-	const kind = NEXT_KIND[name];
-	if (!kind) return '';
+	if (!NEXT_KIND.has(name)) return '';
+	const day = utcDay(ttToUTC(simDays));
 	let ent = nextEvCache.get(name);
-	if (!ent || simDays < ent.from || simDays >= ent.until) {
-		const from = Math.floor(simDays), el = bodyByName[name].planet.el;
-		let hit;
-		if (kind === 'opp') {
-			const d = nextOpposition(el, from);
-			hit = d === null ? null : { label: 'Next opposition', days: d };
-		} else {
-			const ge = nextElongation(el, from, name === 'Venus' ? 40 : 15);
-			hit = ge === null ? null : { label: `Greatest ${ge.east ? 'evening' : 'morning'} elongation`, days: ge.days }; // farthest from the Sun; not a local observing forecast
-		}
-		ent = { from, until: hit ? hit.days : from + 15, hit };
+	if (!ent || day < ent.from || day > ent.to) {
+		const hit = nextSkyEvent(name, simDays);
+		ent = { from: day, to: hit ? hit.day : day + 15, hit };
 		nextEvCache.set(name, ent);
 	}
 	const hit = ent.hit;
-	return hit ? `<dt>${hit.label}</dt><dd>${eventFmt.format(daysToDate(clockOf(hit.days).days))}</dd>` : '';
+	if (!hit) return '';
+	const label = hit.east === undefined ? 'Next opposition' : `Greatest ${hit.east ? 'evening' : 'morning'} elongation`; // farthest from the Sun; not a local observing forecast
+	return `<dt>${label}</dt><dd>${eventFmt.format(daysToDate(clockOf(hit.days).days))}</dd>`;
 }
 
 function buildTooltipHTML(d) {
@@ -2001,8 +1986,7 @@ function buildTooltipHTML(d) {
 	if (d.comet) {
 		const p = _helioPos(d.el, simDays);
 		const r = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
-		const k = Math.ceil((simDays - d.tpDays) / d.periodD);
-		const nextPeri = d.tpDays + k * d.periodD;
+		const nextPeri = nextPerihelion(d, simDays);
 		const period = d.periodD / 365.25;
 		html += `<dl><dt>Distance now</dt><dd>${r.toFixed(2)} AU</dd>` +
 		        earthRelRows(p) +
@@ -2416,6 +2400,7 @@ function placeBodies() {
 	// Comets: real angular position, radius through the display mapping.
 	if (shown.comets) {
 		for (const c of cometObjs) {
+			if (c.past) setCometOrbit(c);
 			const p = heliocentric(c.el, T);
 			const r = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
 			c.mesh.position.copy(toScene(p, radialDisplay(r) / r));

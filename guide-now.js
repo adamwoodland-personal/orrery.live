@@ -4,7 +4,8 @@
 // snapshot at publish time (scratch build script; see CLAUDE.md) and, in the
 // browser, replaces it with live values on load and every minute after.
 import { PLANETS, NAKED_EYE, AU_KM, LIGHT_S_PER_AU, dateToDays, geocentric,
-         skyPhrase, isRetrograde, nextOpposition, nextElongation, skySpan, fmtDate, fmtDateTime } from './guide-orbits.js';
+         skyPhrase, isRetrograde, skySpan, fmtDate, fmtDateTime } from './guide-orbits.js';
+import { nextEvent } from './night-sky/astro.js';
 import { PARADES } from './guide-parades.js';
 import { fill, toDOM, flatten, listNames } from './guide-ui.js';
 import { seenText } from './guide-alignment.js';
@@ -14,19 +15,11 @@ const KIND = { Pluto: 'dwarf planet' };
 
 export function nowView(days) {
 	const rows = [], groups = { evening: [], morning: [], night: [], glare: [] };
-	const start = Math.floor(days); // scan from the same noon-UTC samples the orrery's Upcoming menu uses
 	for (const name of PLANETS) {
 		if (name === 'Earth') continue;
 		const g = geocentric(name, days), a = Math.abs(g.elong), east = g.elong > 0;
-		const inner = name === 'Mercury' || name === 'Venus';
-		let next = '';
-		if (inner) {
-			const e = nextElongation(name, start, name === 'Venus' ? 40 : 15);
-			if (e) next = `Best ${e.east ? 'evening' : 'morning'} view ${fmtDate(e.days)}`;
-		} else {
-			const d = nextOpposition(name, start);
-			if (d !== null) next = `Opposition ${fmtDate(d)}`;
-		}
+		const ev = nextEvent(name, days); // the orrery's Upcoming menu and tooltips use the same one
+		const next = !ev ? '' : `${ev.east === undefined ? 'Opposition' : ev.east ? 'Best evening view' : 'Best morning view'} ${fmtDate(ev.days)}`;
 		groups[a < 15 ? 'glare' : a > 150 ? 'night' : east ? 'evening' : 'morning'].push(name);
 		const lightMin = g.r * LIGHT_S_PER_AU / 60, retro = isRetrograde(name, days);
 		rows.push(['tr', null,

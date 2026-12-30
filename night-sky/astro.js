@@ -20,7 +20,7 @@
 // terms (Meeus ch. 22, 0.5"), sidereal time IAU 1982 (Meeus 12.4), refraction
 // Saemundsson (Meeus 16.4), magnitudes Mallama & Hilton (2018), position angles
 // Meeus ch. 14 and 48. Checked against JPL Horizons: see astro-test.mjs for the numbers.
-import { AU_KM, LIGHT_S_PER_AU, wrap360, wrap180 } from '../guide-orbits.js';
+import { AU_KM, LIGHT_S_PER_AU, wrap360, wrap180, nextOpposition, nextElongation } from '../guide-orbits.js';
 import { VSOP87 } from './vsop87.js';
 
 const DEG = Math.PI / 180, RAD = 180 / Math.PI, AS = DEG / 3600;
@@ -512,6 +512,39 @@ export function elongation(name, days) {
 	if (name === 'Sun') return 0;
 	const d = tt(days), b = geoKm(name, d), s = geoKm('Sun', d);
 	return (wrap180((eclLon(b) - eclLon(s)) * RAD) < 0 ? -1 : 1) * angle(b, s) * RAD;
+}
+// The next opposition of Mars to Pluto, or greatest elongation of Mercury or Venus, for the
+// orrery's Upcoming menu and tooltips and for /now/ (one search, so they always agree):
+// { days, east } with `days` the instant itself (UTC) and `east` true for an evening
+// elongation, false for a morning one, undefined for an opposition; null if none is found.
+// Every page prints its UTC date, and an event stays the next one until that date is over.
+// The scans in guide-orbits.js find it from the orrery's own elements, which can be hours out
+// (enough to print the wrong day); it is then moved to where these finer positions put it:
+// apparent ecliptic longitudes 180° apart, or the widest Sun–planet angle. Pluto is not in
+// VSOP87 and keeps the scan's. Against JPL Horizons all 179 events from 2027 to 2040 have the
+// right UTC date; the worst are 3 minutes out (outer planets), 16 (elongations), 28 (Pluto).
+export function nextEvent(name, days) {
+	const inner = name === 'Mercury' || name === 'Venus', today = Math.floor(days + 0.5) - 0.5; // 00:00 UTC (J2000 is noon)
+	for (let from = tt(today - 3), n = 0; n < 5; n++) {
+		const hit = inner ? nextElongation(name, from, name === 'Venus' ? 40 : 15) : nextOpposition(name, from);
+		if (hit === null) return null;
+		const rough = inner ? hit.days : hit;
+		let t = rough - deltaT(rough) / 86400;
+		if (name !== 'Pluto') t = inner ? widest(name, t) : opposite(name, t);
+		if (t >= today) return { days: t, east: inner ? elongation(name, t) > 0 : undefined };
+		from = rough + 1; // that one's day is over
+	}
+	return null;
+}
+function opposite(name, t) {
+	const f = (d) => { const u = tt(d); return wrap180((eclLon(geoKm(name, u)) - eclLon(geoKm('Sun', u))) * RAD - 180); };
+	for (let i = 0; i < 4; i++) t -= f(t) / (f(t + 0.5) - f(t - 0.5));
+	return t;
+}
+function widest(name, t) {
+	const f = (d) => Math.abs(elongation(name, d));
+	for (let i = 0; i < 4; i++) { const a = f(t - 0.5), b = f(t), c = f(t + 0.5); t += 0.25 * (a - c) / (a - 2 * b + c); }
+	return t;
 }
 // Geocentric phase of the Moon. fraction = illuminated fraction (1 + cos i)/2 with i the
 // phaseAngle (Sun–Moon–Earth); elongation = the Sun–Moon angle (0–180); waxing while the
