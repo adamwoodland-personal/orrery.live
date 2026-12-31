@@ -1562,9 +1562,10 @@ let simNowAt = Number.isFinite(sharedT) ? NaN : simDays;
 // One bidirectional time slider: −100 (rewind) … 0 (pause) … +100 (forward).
 // `signedDps` is the signed simulated days/second; 0 means paused.
 const DEAD = 7;                       // snap-to-zero latch half-width around centre
-const MIN_DPS = 0.25, MAX_DPS = 1000; // magnitude range outside the dead zone
+const MIN_DPS = 0.2381, MAX_DPS = 1000; // magnitude range outside the dead zone
+const PLAY_VAL = 23;                  // where play starts: 1 day/sec (MIN_DPS is set to make it so)
 let signedDps = 0;
-let lastPlayVal = 60;                 // last non-zero slider value (Space resumes here)
+let lastPlayVal = PLAY_VAL;           // slider value play goes to: the speed last paused from
 
 function fmtSpeed(dps) {
 	if (dps < 1)   return dps.toFixed(2) + ' days/sec';
@@ -1614,11 +1615,17 @@ function readSpeed() {
 		v = 0;
 		speedSlider.value = 0;
 	}
-	if (v === 0) { signedDps = 0; speedValue.textContent = '❙ Paused'; updateMiniDate(); return; }
+	if (v === 0) {
+		signedDps = 0;
+		lastPlayVal = PLAY_VAL;       // a drag to the middle passes every slow speed: don't resume at one
+		speedValue.textContent = '❙ Paused';
+		updateMiniDate();
+		return;
+	}
 	const p = (Math.abs(v) - DEAD) / (100 - DEAD);             // 0..1 outside dead zone
 	const dps = MIN_DPS * Math.pow(MAX_DPS / MIN_DPS, p);      // log-scaled magnitude
 	signedDps = Math.sign(v) * dps;
-	lastPlayVal = v; // remembered so the Space shortcut can resume at this speed
+	lastPlayVal = v; // remembered so play can resume at this speed after a pause
 	speedValue.textContent = `${v > 0 ? '▶' : '◀'} ${fmtSpeed(dps)}`;
 	updateMiniDate();
 }
@@ -1628,12 +1635,17 @@ const speedParam = parseFloat(params.get('speed'));
 if (Number.isFinite(speedParam)) speedSlider.value = Math.max(-100, Math.min(100, speedParam));
 speedSlider.addEventListener('input', readSpeed);
 readSpeed(); // no ?speed=: the slider sits at 0, so the page opens paused until the visitor presses play
-// Jumping to a date stops playback so the chosen moment holds still.
-function pausePlayback() { speedSlider.value = 0; readSpeed(); }
+// Jumping to a date stops playback so the chosen moment holds still. Play then resumes at the same speed.
+function pausePlayback() {
+	const resume = lastPlayVal;
+	speedSlider.value = 0;
+	readSpeed();
+	lastPlayVal = resume;
+}
 function goToday() { pausePlayback(); simDays = simNowAt = todayDays(); refreshDateUI(); }
 function togglePlay() {
 	if (signedDps !== 0) pausePlayback();
-	else { speedSlider.value = lastPlayVal; readSpeed(); } // resume at the last speed
+	else { speedSlider.value = lastPlayVal; readSpeed(); } // 1 day/sec at first, then the last speed
 }
 todayBtn.addEventListener('click', goToday);
 // Exact stepping: ±1 day / month / year (pauses playback so the step holds).
