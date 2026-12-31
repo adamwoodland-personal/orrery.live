@@ -10,7 +10,7 @@
 //  - Other images: CACHE-FIRST.
 //  - Bump CACHE on deploys that must wipe stale entries (activate deletes
 //    every other cache version), and on any that changes a texture.
-const CACHE = 'orrery-v49';
+const CACHE = 'orrery-v50';
 const CORE = [
 	'/',
 	'/index.html',
@@ -19,6 +19,8 @@ const CORE = [
 	'/stars.js',
 	'/constellations.js',
 	'/spacecraft.js',
+	'/asteroids.js',
+	'/belts.js',
 	'/lib/three.module.js',
 	'/lib/three.core.js',
 	'/lib/jsm/controls/OrbitControls.js',

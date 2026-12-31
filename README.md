@@ -13,6 +13,9 @@ comets, spacecraft, a naked-eye star background with constellations, and a time 
   play out.
 - The eight planets and their major moons, dwarf planets, notable comets, and spacecraft
   trajectories (Voyager, New Horizons and others).
+- The asteroid belt with Jupiter's Trojans and the Kuiper belt (nearly 5,000 real objects on their own
+  orbits), and nine near-Earth asteroids, including Apophis and its April 2029 pass of Earth. All off
+  by default.
 - Bookmarked historical events and famous planetary alignments to jump straight to.
 - A true star field with constellation lines behind it all.
 - Installable as an app and usable offline once loaded.
@@ -32,8 +35,8 @@ comets, spacecraft, a naked-eye star background with constellations, and a time 
 ## How it works
 
 - Static site built on [three.js](https://threejs.org/) (vendored in `lib/`, no CDN):
-  `index.html`, `styles.css`, `app.js`, with the data in `stars.js`, `constellations.js` and
-  `spacecraft.js`. No backend.
+  `index.html`, `styles.css`, `app.js`, with the data in `stars.js`, `constellations.js`,
+  `spacecraft.js`, `asteroids.js` and `belts.js` (loaded only when a belt is switched on). No backend.
 - Positions are computed client-side in the J2000 reference frame from JPL's long-range Keplerian
   elements (fitted for 3000 BC – 3000 AD), with JPL Horizons data for the dwarf planets, moons and
   spacecraft and correct planetary spin axes; the time machine is just a change of epoch.

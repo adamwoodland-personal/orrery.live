@@ -7,6 +7,7 @@ import { OrbitControls } from './lib/jsm/controls/OrbitControls.js';
 import { STARS } from './stars.js';
 import { CLINES } from './constellations.js';
 import { TRAJ } from './spacecraft.js';
+import { ORBITS } from './asteroids.js';
 import { nextEvent } from './night-sky/astro.js'; // the next opposition or greatest elongation
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -760,7 +761,9 @@ let orbitT = 1; // 1 = compact layout, 0 = true scale (set by applyOrbitSpacing)
 function compactRadius(rAU) {
 	const A = RADIAL_ANCHORS;
 	if (rAU <= 0) return 0;
-	if (rAU <= A[0][0]) return rAU * (A[0][1] / A[0][0]); // linear inside Mercury
+	const inner = A[0][1] / A[0][0];
+	if (rAU < 0.3) return 1.8 + (0.3 * inner - 1.8) * rAU / 0.3; // Phaethon, 0.14 AU: clear of the enlarged Sun (radius 1.7)
+	if (rAU <= A[0][0]) return rAU * inner; // linear inside Mercury
 	const lg = Math.log10(rAU);
 	for (let i = 0; i < A.length - 1; i++) {
 		const l1 = Math.log10(A[i + 1][0]);
@@ -806,6 +809,38 @@ const cometsData = [
 	  past: { untilJD: 2458434.37, a: 3.463, e: 0.64102, inc: 7.04, node: 50.19, argp: 12.78, tpJD: 2457247.59 }, size: 0.05, color: '#a9a29a',
 	  fact: 'The duck-shaped comet orbited by ESA’s Rosetta, whose Philae lander made the first-ever comet touchdown in 2014.' }
 ];
+// Asteroids drawn as bodies of their own: the four with the belt, then the near-Earth ones. Their orbits are in
+// asteroids.js: Jupiter and passes of Earth keep bending them, so each has a list of them by date (see smallPos).
+const asteroidsData = [
+	{ name: 'Vesta', desig: '4 Vesta', cat: 'belt', size: 0.075, color: '#cfc4b0',
+	  fact: 'The brightest asteroid, and at its best just visible to the naked eye. NASA’s Dawn spacecraft orbited it in 2011 and 2012.' },
+	{ name: 'Pallas', desig: '2 Pallas', cat: 'belt', size: 0.074, color: '#a9adb3',
+	  fact: 'Almost as big as Vesta, on an orbit tilted by 35°, so it swings far above and below the rest of the belt.' },
+	{ name: 'Hygiea', desig: '10 Hygiea', cat: 'belt', size: 0.066, color: '#8f8a86',
+	  fact: 'The fourth-largest body in the belt, dark and carbon-rich, and so nearly round that it may count as a dwarf planet.' },
+	{ name: 'Psyche', desig: '16 Psyche', cat: 'belt', size: 0.054, color: '#b7a48c',
+	  fact: 'Unusually rich in metal. NASA’s Psyche spacecraft, launched in 2023, is due to reach it in 2029.' },
+	{ name: 'Apophis', desig: '99942 Apophis', cat: 'near', size: 0.05, color: '#d9a877',
+	  closest: '13 Apr 2029, 21:45 UTC', note: 'It passes 38,011 km from Earth’s centre at its closest.',
+	  fact: 'On 13 April 2029 it passes some 31,600 km above Earth, closer than geostationary satellites, and should be visible to the naked eye from Europe, Africa and western Asia. It will miss, and JPL has ruled out an impact for at least a century.' },
+	{ name: '2024 YR4', desig: '2024 YR4', cat: 'near', size: 0.045, color: '#c9b49c',
+	  closest: '22 Dec 2032, 08:21 UTC', note: 'It passes 278,000 km from Earth’s centre at its closest, and the Moon nearly seven hours later.',
+	  fact: 'In early 2025 it was given a chance of about 3% of hitting Earth in 2032, the highest ever for an asteroid that size or larger. More observations ruled that out, and in 2026 the Webb telescope ruled out the Moon too: it will miss it by about 21,000 km.' },
+	{ name: 'Bennu', desig: '101955 Bennu', cat: 'near', size: 0.05, color: '#8c8f96',
+	  fact: 'A loose pile of rubble. NASA’s OSIRIS-REx brought back 121.6 g of it in 2023. NASA puts the chance of it hitting Earth on 24 September 2182 at about 1 in 2,700.' },
+	{ name: 'Ryugu', desig: '162173 Ryugu', cat: 'near', size: 0.052, color: '#7f7c7a',
+	  fact: 'Japan’s Hayabusa2 collected samples here in 2019 and dropped them back to Earth in December 2020.' },
+	{ name: 'Itokawa', desig: '25143 Itokawa', cat: 'near', size: 0.048, color: '#b9a68f',
+	  fact: 'Japan’s Hayabusa touched down here in 2005 and in 2010 brought home the first grains collected from any asteroid.' },
+	{ name: 'Eros', desig: '433 Eros', cat: 'near', size: 0.066, color: '#c4a582',
+	  fact: 'The first near-Earth asteroid found, in 1898, and one of the biggest. NASA’s NEAR Shoemaker became the first spacecraft to orbit an asteroid here in 2000, and the first to land on one in 2001.' },
+	{ name: 'Didymos', desig: '65803 Didymos', cat: 'near', size: 0.052, color: '#a79f95',
+	  fact: 'Its small moon, Dimorphos, was hit on purpose by NASA’s DART in September 2022, the first time anyone has moved an object in space: its orbit became about 33 minutes shorter. ESA’s Hera reached the pair in late 2026 to study the result.' },
+	{ name: 'Phaethon', desig: '3200 Phaethon', cat: 'near', size: 0.056, color: '#8fa3bd',
+	  fact: 'The source of the Geminid meteors seen each December. It dives to 0.14 AU from the Sun, well inside Mercury’s orbit.' },
+	{ name: 'Kamoʻoalewa', desig: '469219 Kamoʻoalewa', cat: 'near', size: 0.045, color: '#c2b8a8',
+	  fact: 'A quasi-moon: it goes round the Sun in a year, as Earth does, so it stays near us without ever orbiting us. China’s Tianwen-2 reached it in July 2026 and collected a sample that December.' }
+];
 // A set of elements as the comet object carries it: the values themselves, the
 // perihelion and period in days, and `el`, the rows the Kepler solver takes.
 function cometOrbit({ a, e, inc, node, argp, tpJD, periodD }) {
@@ -816,12 +851,24 @@ function cometOrbit({ a, e, inc, node, argp, tpJD, periodD }) {
 	const L0 = peri + (0 - tpDays) * nDay;        // mean longitude at J2000
 	return { a, e, inc, node, argp, tpDays, periodD, el: { a: [a, 0], e: [e, 0], I: [inc, 0], L: [L0, nDay * 36525], peri: [peri, 0], node: [node, 0] } };
 }
-const cometObjs = [];
-for (const c of cometsData) {
-	if (c.past) { c.until = c.past.untilJD - J2000; c.before = cometOrbit(c.past); c.after = cometOrbit(c); }
-	Object.assign(c, cometOrbit(c));
-	c.type = 'Comet';
-	c.comet = true;
+// One dated row of asteroids.js, in the same form.
+function asteroidOrbit([day, a, e, inc, node, argp, M]) {
+	const n = 0.9856076686 * Math.pow(a, -1.5), peri = node + argp; // degrees a day
+	return { day, a, e, inc, node, argp, periodD: 360 / n, el: { a: [a, 0], e: [e, 0], I: [inc, 0], L: [peri + M - n * day, n * 36525], peri: [peri, 0], node: [node, 0] } };
+}
+const smallObjs = []; // comets and named asteroids: everything on an ellipse of its own
+for (const c of [...cometsData, ...asteroidsData]) {
+	if (c.cat) {
+		c.asteroid = true;
+		c.type = c.cat === 'belt' ? 'Asteroid · main belt' : 'Near-Earth asteroid';
+		c.orbits = ORBITS[c.name].orbits.map(asteroidOrbit);
+		c.pass = ORBITS[c.name].pass;
+		Object.assign(c, c.orbits[0]); // setSmallOrbit picks the one for the date
+	} else {
+		if (c.past) { c.until = c.past.untilJD - J2000; c.before = cometOrbit(c.past); c.after = cometOrbit(c); }
+		Object.assign(c, cometOrbit(c));
+		c.cat = 'comets'; c.type = 'Comet'; c.comet = true;
+	}
 	const mesh = new THREE.Mesh(
 		new THREE.SphereGeometry(c.size, 20, 20),
 		new THREE.MeshStandardMaterial({ color: new THREE.Color(c.color), roughness: 0.9, metalness: 0.0, emissive: new THREE.Color(c.color), emissiveIntensity: 0.25 })
@@ -832,18 +879,29 @@ for (const c of cometsData) {
 	c.mesh = mesh;
 	c.orbitLine = new THREE.LineLoop(
 		new THREE.BufferGeometry(), // populated by updateCometOrbits (depends on the Orbits slider)
-		new THREE.LineBasicMaterial({ color: 0x79c9c0, transparent: true, opacity: 0.3 })
+		new THREE.LineBasicMaterial({ color: c.comet ? 0x79c9c0 : 0xc2a57e, transparent: true, opacity: 0.3 })
 	);
 	c.orbitLine.visible = false;
 	scene.add(c.orbitLine);
-	cometObjs.push(c);
+	smallObjs.push(c);
 }
-// 67P's orbit before or after its 2018 pass of Jupiter, whichever the date calls for.
-function setCometOrbit(c) {
-	const orbit = simDays < c.until ? c.before : c.after;
-	if (c.el === orbit.el) return;
+const cometObjs = smallObjs.filter((c) => c.comet), asteroidObjs = smallObjs.filter((c) => c.asteroid);
+// The asteroid orbits either side of a date, and how far it is from the one to the other. A pass of Earth
+// bends an orbit at once, so there is no blending across it.
+function orbitPair(c, days) {
+	const S = c.orbits, k = S.findIndex((o) => o.day > days);
+	if (k < 1) { const o = S[k ? S.length - 1 : 0]; return [o, o, 0]; }
+	const A = S[k - 1], B = S[k], at = c.pass && c.pass.at;
+	return [A, B, at && A.day < at && B.day > at ? (days < at ? 0 : 1) : (days - A.day) / (B.day - A.day)];
+}
+// The orbit whose line is drawn: an asteroid's nearest in date, or 67P's before or after its 2018 pass of Jupiter.
+function setSmallOrbit(c) {
+	let orbit;
+	if (c.orbits) { const [A, B, w] = orbitPair(c, simDays); orbit = w < 0.5 ? A : B; }
+	else if (c.past) orbit = simDays < c.until ? c.before : c.after;
+	if (!orbit || c.el === orbit.el) return;
 	Object.assign(c, orbit);
-	updateCometOrbits();
+	drawSmallOrbit(c);
 }
 // Next perihelion after a model time (days since J2000).
 function nextPerihelion(c, days) {
@@ -851,26 +909,164 @@ function nextPerihelion(c, days) {
 	const t = after(c, days);
 	return c.past && days < c.until && t >= c.until ? after(c.after, c.until) : t; // the next one is on the new orbit
 }
-// Rebuild comet orbit paths for the current radial mapping. Sampled in
+// Rebuild comet and asteroid orbit paths for the current radial mapping. Sampled in
 // eccentric anomaly (naturally dense near perihelion), each point mapped
 // through radialDisplay, so the drawn path is exactly where the comet will be.
-function updateCometOrbits() {
-	for (const c of cometObjs) {
-		const pts = [], SEG = 220;
-		const w = c.argp * DEG, O = c.node * DEG, I = c.inc * DEG;
-		const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I);
-		for (let i = 0; i < SEG; i++) {
-			const E = (i / SEG) * 2 * Math.PI;
-			const xp = c.a * (Math.cos(E) - c.e);
-			const yp = c.a * Math.sqrt(1 - c.e * c.e) * Math.sin(E);
-			const x = (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp;
-			const y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp;
-			const z = (sw * sI) * xp + (cw * sI) * yp;
-			const r = Math.sqrt(x * x + y * y + z * z);
-			pts.push(toScene({ x, y, z }, radialDisplay(r) / r));
+function updateCometOrbits() { for (const c of smallObjs) drawSmallOrbit(c); }
+function drawSmallOrbit(c) {
+	const pts = [], SEG = 220;
+	const w = c.argp * DEG, O = c.node * DEG, I = c.inc * DEG;
+	const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I);
+	for (let i = 0; i < SEG; i++) {
+		const E = (i / SEG) * 2 * Math.PI;
+		const xp = c.a * (Math.cos(E) - c.e);
+		const yp = c.a * Math.sqrt(1 - c.e * c.e) * Math.sin(E);
+		const x = (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp;
+		const y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp;
+		const z = (sw * sI) * xp + (cw * sI) * yp;
+		const r = Math.sqrt(x * x + y * y + z * z);
+		pts.push(toScene({ x, y, z }, radialDisplay(r) / r));
+	}
+	c.orbitLine.geometry.dispose();
+	c.orbitLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+}
+
+// Heliocentric ecliptic position (AU). An asteroid's is blended from the two orbits nearest in date, which keeps
+// it within 0.01 AU of JPL Horizons from 1976 to 2076. For the 40 days around a close pass of Earth (Apophis in
+// 2029, 2024 YR4 in 2032) it is Earth's place plus JPL's Earth-centred path: Apophis passes 0.00025 AU from
+// Earth's centre, closer than two approximate orbits can be told apart. The outer five days blend into that.
+function smallPos(c, days) {
+	const T = days / 36525;
+	if (!c.orbits) return heliocentric(c.el, T);
+	const [O1, O2, f] = orbitPair(c, days), p = heliocentric(O1.el, T), q = f ? heliocentric(O2.el, T) : p;
+	for (const k in p) p[k] += (q[k] - p[k]) * f;
+	const R = c.pass && c.pass.rows, n = R ? R.length : 0;
+	if (!n || days <= R[0][0] || days >= R[n - 1][0]) return p;
+	let i = 1;
+	while (days > R[i][0]) i++;
+	const A = R[i - 1], B = R[i], h = B[0] - A[0], s = (days - A[0]) / h, s2 = s * s, s3 = s2 * s;
+	const w = Math.min(1, (days - R[0][0]) / 5, (R[n - 1][0] - days) / 5);
+	const e = heliocentric(bodyByName['Earth'].planet.el, T);
+	['x', 'y', 'z'].forEach((k, j) => {
+		const km = (2 * s3 - 3 * s2 + 1) * A[1 + j] + (s3 - 2 * s2 + s) * h * A[4 + j] + (3 * s2 - 2 * s3) * B[1 + j] + (s3 - s2) * h * B[4 + j];
+		p[k] += (e[k] + km / AU_KM - p[k]) * w;
+	});
+	return p;
+}
+// Where it is drawn: the real direction from the Sun, at the distance the layout gives. Close to Earth that
+// would put a near-Earth asteroid inside the enlarged Earth or Moon, so there it keeps clear of both, on the
+// scale that runs from Earth's drawn surface to the Moon's drawn orbit. True sizes and orbits need none of
+// this: the scale is then the real one.
+const MOON_R = 60.27, MOON_KM = 1737.4; // the Moon's mean distance in Earth radii, and its own radius
+const _sc = new THREE.Vector3(), _sr = new THREE.Vector3(), _so = new THREE.Vector3();
+// `v` is the real offset (km, ecliptic) from a body of real radius `km`, drawn at `centre` with radius `R`.
+function keepClear(pos, centre, v, km, R, pw) {
+	const least = R * Math.pow(Math.min(Math.hypot(v.x, v.y, v.z) / km, MOON_R), pw), far = _so.copy(pos).sub(centre).length();
+	if (far >= least) return;
+	const t = Math.max(0, (far / least - 0.3) / 0.7); // near the edge it leaves the way it is drawn, further in the real way
+	_sr.copy(toScene(v, 1)).normalize().lerp(_so.divideScalar(Math.max(far, 1e-9)), t * t * (3 - 2 * t)).setLength(least);
+	pos.copy(centre).add(_sr);
+}
+function placeSmall(c) {
+	const p = smallPos(c, simDays), r = Math.hypot(p.x, p.y, p.z), pos = c.mesh.position;
+	pos.copy(toScene(p, radialDisplay(r) / r));
+	if (c.cat !== 'near') return;
+	const b = bodyByName['Earth'], e = heliocentric(b.planet.el, simDays / 36525);
+	const v = { x: (p.x - e.x) * AU_KM, y: (p.y - e.y) * AU_KM, z: (p.z - e.z) * AU_KM };
+	if (Math.hypot(v.x, v.y, v.z) > 0.3 * AU_KM) return;
+	const moon = moonObjs.find((m) => m.name === 'Moon'), R = b.planet.size * b.tilted.scale.x;
+	const pw = Math.log(moon.dispA * moon.orbitScale / R) / Math.log(MOON_R); // 1 at true scale
+	keepClear(pos, b.holder.position, v, REAL_R_KM.Earth, R, pw);
+	if (!moon.mesh.visible) return;
+	const m = moonGeocentric(simDays);
+	keepClear(pos, moon.mesh.getWorldPosition(_sc), { x: v.x - m.x, y: v.y - m.y, z: v.z - m.z }, MOON_KM, moon.size * MOON_SIZE * moon.mesh.scale.x, pw);
+}
+
+// =====================================================================
+//  The asteroid belt, Jupiter's Trojans and the Kuiper belt, as dots: real
+//  bodies on their real orbits, from JPL's Small-Body Database (belts.js,
+//  fetched when first shown). The graphics chip solves every orbit each
+//  frame and maps it through the same radial curve as the comets. The dots
+//  are symbols, enormously larger than the bodies.
+// =====================================================================
+const BELT_LOOK = { // which box shows it, dot colour near and far, dot size in pixels
+	belt:    { cat: 'belt',   near: [0.80, 0.70, 0.56], far: [0.62, 0.61, 0.62], px: 1.5 },
+	hildas:  { cat: 'belt',   near: [0.66, 0.58, 0.52], far: [0.66, 0.58, 0.52], px: 1.6 },
+	trojans: { cat: 'belt',   near: [0.74, 0.56, 0.47], far: [0.74, 0.56, 0.47], px: 1.6 },
+	kuiper:  { cat: 'kuiper', near: [0.36, 0.66, 1.00], far: [0.46, 0.84, 0.96], px: 2.0 }
+};
+let beltPoints = null, beltsAsked = false, beltTries = 0, beltEpoch = 0;
+const beltUniforms = {
+	uDays: { value: 0 }, uMorph: { value: 0 }, uPixelRatio: { value: renderer.getPixelRatio() }, uAU: { value: AU_KM * 1.7 / 696000 }, // AU_UNITS
+	uAnchor: { value: RADIAL_ANCHORS.map(([au, shownAt]) => new THREE.Vector2(Math.log(au), shownAt)) }
+};
+function ensureBelts() {
+	if (beltsAsked) return;
+	beltsAsked = true;
+	// Offline, say: the next tick of a box tries again, at a new address, as browsers remember a failed module.
+	import('./belts.js' + (beltTries++ ? '?' + beltTries : '')).then(buildBelts).catch(() => { beltsAsked = false; });
+}
+function buildBelts({ EPOCH, SETS }) {
+	beltEpoch = EPOCH;
+	beltPoints = [];
+	const jup = bodyByName['Jupiter'].planet.el.L[1] / 36525; // degrees a day
+	for (const [key, S] of Object.entries(SETS)) {
+		const look = BELT_LOOK[key], raw = Uint8Array.from(atob(S.d), (ch) => ch.charCodeAt(0)), q = new Uint16Array(raw.buffer);
+		const P = new Float32Array(S.n * 3), Q = new Float32Array(S.n * 3), K = new Float32Array(S.n * 3), C = new Float32Array(S.n * 4);
+		for (let i = 0; i < S.n; i++) {
+			const u = (j) => q[i * 6 + j] / 65535;
+			const a = S.a0 + (S.a1 - S.a0) * u(0), e = u(1), I = u(2) * Math.PI, O = u(3) * 2 * Math.PI, w = u(4) * 2 * Math.PI;
+			// The Trojans (1:1) and Hildas (3:2) keep step with Jupiter, so they stay with it however far time
+			// is wound; on their own periods of today the swarms would smear round the orbit within centuries.
+			const n = key === 'trojans' ? jup : key === 'hildas' ? 1.5 * jup : 0.9856076686 * Math.pow(a, -1.5);
+			const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I);
+			const b = a * Math.sqrt(1 - e * e);
+			// The ellipse's two axes in AU, in scene axes (y north, z = −ecliptic y).
+			P.set([a * (cw * cO - sw * sO * cI), a * sw * sI, -a * (cw * sO + sw * cO * cI)], i * 3);
+			Q.set([b * (-sw * cO - cw * sO * cI), b * cw * sI, -b * (-sw * sO + cw * cO * cI)], i * 3);
+			K.set([e, u(5) * 2 * Math.PI, n * DEG], i * 3);
+			const far = key === 'kuiper' ? (a - 38) / 10 : (a - 2.1) / 1.1, f = Math.min(1, Math.max(0, far));
+			for (let j = 0; j < 3; j++) C[i * 4 + j] = look.near[j] + (look.far[j] - look.near[j]) * f;
+			C[i * 4 + 3] = look.px + 1.3 * (1 - Math.sqrt(i / S.n)); // brightest first, and largest
 		}
-		c.orbitLine.geometry.dispose();
-		c.orbitLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+		const geo = new THREE.BufferGeometry();
+		geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+		geo.setAttribute('aQ', new THREE.BufferAttribute(Q, 3));
+		geo.setAttribute('aK', new THREE.BufferAttribute(K, 3));
+		geo.setAttribute('aLook', new THREE.BufferAttribute(C, 4));
+		const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
+			uniforms: beltUniforms, transparent: true, depthWrite: false,
+			vertexShader: `
+				attribute vec3 aQ, aK; attribute vec4 aLook; varying vec3 vColor;
+				uniform float uDays, uMorph, uPixelRatio, uAU; uniform vec2 uAnchor[${RADIAL_ANCHORS.length}];
+				float drawnAt(float r) { // radialDisplay()
+					float lg = log(r), c = r * uAnchor[0].y / exp(uAnchor[0].x);
+					for (int i = 1; i < ${RADIAL_ANCHORS.length}; i++)
+						if (lg > uAnchor[i - 1].x) c = uAnchor[i - 1].y + (uAnchor[i].y - uAnchor[i - 1].y) * (lg - uAnchor[i - 1].x) / (uAnchor[i].x - uAnchor[i - 1].x);
+					return c * pow(r * uAU / c, uMorph);
+				}
+				void main() {
+					float e = aK.x, M = mod(aK.y + mod(aK.z * uDays, 6.283185307), 6.283185307), E = M + e * sin(M);
+					for (int i = 0; i < 5; i++) E -= (E - e * sin(E) - M) / (1.0 - e * cos(E));
+					vec3 p = position * (cos(E) - e) + aQ * sin(E);
+					float r = length(p);
+					vColor = aLook.rgb;
+					gl_Position = projectionMatrix * modelViewMatrix * vec4(p * drawnAt(r) / r, 1.0);
+					gl_PointSize = aLook.a * uPixelRatio;
+				}`,
+			fragmentShader: `
+				varying vec3 vColor;
+				void main() {
+					float r = length(gl_PointCoord - vec2(0.5));
+					if (r > 0.5) discard;
+					gl_FragColor = vec4(vColor, 0.9 * smoothstep(0.5, 0.25, r));
+				}`
+		}));
+		pts.frustumCulled = false; // the shader moves them; the geometry's own bounds mean nothing
+		pts.userData.cat = look.cat;
+		pts.visible = shown[look.cat];
+		scene.add(pts);
+		beltPoints.push(pts);
 	}
 }
 
@@ -947,7 +1143,7 @@ function updateCraftPaths() {
 //  (the Size/Orbits sliders, a date jump) clears them.
 // =====================================================================
 const TRAIL_N = 400;
-const TRAIL_COLORS = { body: 0x86a8e0, moon: 0xb9c8e8, comet: 0x9fd8d0, craft: 0x88d0b8 };
+const TRAIL_COLORS = { body: 0x86a8e0, moon: 0xb9c8e8, comet: 0x9fd8d0, asteroid: 0xd6b98f, craft: 0x88d0b8 };
 const _tw = new THREE.Vector3();
 function makeTrailFor(o, color) {
 	const arr = new Float32Array(TRAIL_N * 3);
@@ -986,14 +1182,14 @@ function updateTrails() {
 		if (m.mesh.visible) m.mesh.getWorldPosition(_tw);
 		trailTick(m, m.mesh.visible, _tw, m.trailStep, TRAIL_COLORS.moon);
 	}
-	for (const c of cometObjs) {
+	for (const c of smallObjs) {
 		c.trailStep ??= Math.min(40, Math.max(0.5, c.periodD / 900));
-		trailTick(c, c.mesh.visible, c.mesh.position, c.trailStep, TRAIL_COLORS.comet);
+		trailTick(c, c.mesh.visible, c.mesh.position, c.trailStep, c.comet ? TRAIL_COLORS.comet : TRAIL_COLORS.asteroid);
 	}
 	for (const cr of craftObjs) trailTick(cr, cr.mesh.visible, cr.mesh.position, 120, TRAIL_COLORS.craft);
 }
 function clearAllTrails() {
-	for (const list of [bodies, moonObjs, cometObjs, craftObjs])
+	for (const list of [bodies, moonObjs, smallObjs, craftObjs])
 		for (const o of list)
 			if (o.trail) { o.trail.count = 0; o.trail.last = null; o.trail.geo.setDrawRange(0, 0); o.trail.line.visible = false; }
 }
@@ -1046,35 +1242,41 @@ function ensureGrid() {
 // ---- Category filter (Sun is always visible) ------------------------
 // Labels default ON (2026-09-12): planets alone read as anonymous dots to newcomers.
 // Milky Way default ON (2026-10-04).
-const DEFAULT_SHOWN = { planet: true, dwarf: false, major: false, minor: false, comets: false, craft: false, labels: true, starlabels: false, trails: false, grid: false, milkyway: true, constellations: false };
+const DEFAULT_SHOWN = { planet: true, dwarf: false, major: false, minor: false, comets: false, craft: false, belt: false, kuiper: false, near: false, labels: true, starlabels: false, trails: false, grid: false, milkyway: true, constellations: false };
 const shown = { ...DEFAULT_SHOWN };
-const BODY_CATS = ['planet', 'dwarf', 'major', 'minor', 'comets', 'craft']; // categories that map to bodies (backdrops/overlays excluded)
+const BODY_CATS = ['planet', 'dwarf', 'major', 'minor', 'comets', 'craft', 'belt', 'kuiper', 'near']; // categories that map to bodies (backdrops/overlays excluded)
+// Dwarf planets that also belong to a belt show with either box. Not Eris: at 68 AU on average it orbits far
+// beyond the Kuiper belt drawn here.
+const ALSO_WITH = { Ceres: 'belt', Pluto: 'kuiper', Haumea: 'kuiper', Makemake: 'kuiper' };
+const bodyShown = (b) => shown[b.cat] || !!shown[ALSO_WITH[b.planet.name]];
 const pickAll = [];
 function rebuildPickable() {
 	pickAll.length = 0;
 	for (const b of bodies) if (b.tilted.visible) pickAll.push(b.mesh);
 	for (const m of moonObjs) if (m.mesh.visible) pickAll.push(m.mesh);
-	for (const c of cometObjs) if (c.mesh.visible) pickAll.push(c.mesh);
+	for (const c of smallObjs) if (c.mesh.visible) pickAll.push(c.mesh);
 	for (const cr of craftObjs) pickAll.push(cr.mesh); // pre-launch visibility varies per-frame
 	pickAll.push(sun);
 }
 function applyFilter() {
 	for (const b of bodies) {
-		const v = shown[b.cat];
+		const v = bodyShown(b);
 		b.tilted.visible = v;
 		b.orbitLine.visible = v;
 	}
 	for (const m of moonObjs) {
 		// A moon with its planet hidden is just an anonymous dot orbiting nothing
 		// (e.g. Charon with Dwarf planets off) - require the parent to be visible too.
-		const v = shown[m.cls] && shown[m.parentBody.cat];
+		const v = shown[m.cls] && bodyShown(m.parentBody);
 		m.mesh.visible = v;
 		m.orbitLine.visible = v;
 	}
-	for (const c of cometObjs) {
-		c.mesh.visible = shown.comets;
-		c.orbitLine.visible = shown.comets;
+	for (const c of smallObjs) {
+		c.mesh.visible = shown[c.cat];
+		c.orbitLine.visible = shown[c.cat];
 	}
+	if (shown.belt || shown.kuiper) ensureBelts();    // the orbits are fetched on first use
+	if (beltPoints) for (const p of beltPoints) p.visible = shown[p.userData.cat];
 	for (const cr of craftObjs) {
 		cr.mesh.visible = shown.craft; // placeBodies re-hides pre-launch craft
 		cr.pathLine.visible = shown.craft;
@@ -1348,6 +1550,8 @@ const REAL_R_KM = {
 	Titan: 2574.7, Iapetus: 734.5, Hyperion: 135, Phoebe: 106.5, Janus: 89.5, Epimetheus: 58.1,
 	Miranda: 235.8, Ariel: 578.9, Umbriel: 584.7, Titania: 788.4, Oberon: 761.4, Puck: 81,
 	Triton: 1353.4, Proteus: 210, Nereid: 170, Charon: 606, Styx: 8, Nix: 25, Kerberos: 9, Hydra: 26,
+	Vesta: 261.4, Pallas: 256.5, Hygiea: 203.6, Psyche: 111,
+	Apophis: 0.17, '2024 YR4': 0.03, Bennu: 0.242, Ryugu: 0.448, Itokawa: 0.165, Eros: 8.42, Didymos: 0.365, Phaethon: 2.65, 'Kamoʻoalewa': 0.01,
 	'The Sun': 695700 // tooltip only; the Sun is never rescaled
 };
 const SIZE_SCALE = 1.7 / 696000; // scene units per km, anchored to the Sun's display radius
@@ -1363,6 +1567,7 @@ function applyBodyScale(v) {
 	const t = v / 100;
 	for (const b of bodies) b.tilted.scale.setScalar(sizeFactor(b.planet.name, b.planet.size, t)); // scales planet + its ring
 	for (const m of moonObjs) m.mesh.scale.setScalar(sizeFactor(m.name, m.size * MOON_SIZE, t));
+	for (const c of asteroidObjs) c.mesh.scale.setScalar(Math.max(0.04, sizeFactor(c.name, c.size, t))); // the small ones would vanish: kept at a speck
 	applyMoonScale();
 	clearAllTrails(); // moon display orbits shrink with size, so their trails go stale
 	sizeValue.textContent = v >= 99 ? 'Exaggerated' : v <= 1 ? 'True to Sun' : 'Mixed';
@@ -1408,6 +1613,7 @@ function applyOrbitSpacing(v) {
 	outerAphelion = outer;
 	applyMoonScale();           // moon distances reach their real values at the true-scale end
 	orbitT = t;                 // comet/spacecraft radial mapping follows the slider
+	beltUniforms.uMorph.value = 1 - t;
 	updateCometOrbits();
 	updateCraftPaths();
 	buildGridGeometry();        // AU rings sit on the same radial mapping
@@ -1634,6 +1840,15 @@ function readSpeed() {
 const speedParam = parseFloat(params.get('speed'));
 if (Number.isFinite(speedParam)) speedSlider.value = Math.max(-100, Math.min(100, speedParam));
 speedSlider.addEventListener('input', readSpeed);
+// An arrow key moves the slider by 1, which the latch would undo, so from the middle it goes to the first
+// speed outside the latch, and from there back to the middle.
+speedSlider.addEventListener('keydown', (e) => {
+	const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key], v = parseFloat(speedSlider.value);
+	if (!step || e.altKey || e.metaKey || Math.abs(v + step) > DEAD) return;
+	e.preventDefault();
+	speedSlider.value = v ? 0 : step * (DEAD + 1);
+	readSpeed();
+});
 readSpeed(); // no ?speed=: the slider sits at 0, so the page opens paused until the visitor presses play
 // Jumping to a date stops playback so the chosen moment holds still. Play then resumes at the same speed.
 function pausePlayback() {
@@ -1728,7 +1943,7 @@ eraSel.addEventListener('change', applyDateInput);
 // menu below, so a chosen event can declutter to just the relevant bodies.
 const filterIds = {
 	planet: 'filterPlanets', dwarf: 'filterDwarf', major: 'filterMajor', minor: 'filterMinor',
-	comets: 'filterComets', craft: 'filterCraft', labels: 'filterLabels', starlabels: 'filterStarLabels',
+	comets: 'filterComets', craft: 'filterCraft', belt: 'filterBelt', kuiper: 'filterKuiper', near: 'filterNear', labels: 'filterLabels', starlabels: 'filterStarLabels',
 	trails: 'filterTrails', grid: 'filterGrid', milkyway: 'filterMilky', constellations: 'filterConst'
 };
 function syncFilterUI() { for (const cat in filterIds) document.getElementById(filterIds[cat]).checked = shown[cat]; }
@@ -1779,6 +1994,9 @@ const EVENTS = [
 	// 60.93° here, 60.98° in JPL Horizons (fixes-homepage/galilean-tightest.mjs). The old entry, 19 Jul
 	// 2028 at ~59°, came from the previous satellite model; Horizons puts that date at 62.9°.
 	{ days: 12918.62, show: ['planet', 'major'], note: 'Galilean moons within 61° — as close as their resonance allows' },
+	// The Moon is shown for scale, and the view goes to Earth: from above the system there is nothing to see.
+	{ days: 10695.4071, show: ['planet', 'major', 'near'], follow: 'Earth', note: 'Apophis passes Earth, closer than geostationary satellites' },
+	{ days: 12044.1229, show: ['planet', 'major', 'near'], follow: 'Earth', note: 'Asteroid 2024 YR4 misses the Moon by about 21,000 km' },
 	{ days:    12452, show: ['planet'], note: 'Planet parade — seven planets on the dusk side (not all visible)' },
 	{ days:    13228, show: ['planet'], note: 'Venus, Mars, Jupiter & Saturn at dusk' },
 	{ days:    14861, show: ['planet'], note: 'Planet parade — five naked-eye within 10° at dusk' },
@@ -1844,7 +2062,7 @@ function flyTopDown() {
 	let maxR = 8;
 	for (const b of bodies) if (b.tilted.visible) maxR = Math.max(maxR, b.planet.displayA * b.spacingF * (1 + b.planet.el.e[0]));
 	const d = Math.min(Math.max(maxR * 2.3, 12), controls.maxDistance);
-	flyPose = { target: new THREE.Vector3(0, 0, 0), pos: new THREE.Vector3(0, d * 0.966, d * 0.259) }; // ~75° elevation
+	flyPose = { target: new THREE.Vector3(0, 0, 0), pos: FROM_ABOVE.clone().multiplyScalar(d) };
 }
 eventsSel.addEventListener('change', () => {
 	const ev = MENU[eventsSel.selectedIndex - 1]; // index 0 is the prompt
@@ -1856,7 +2074,8 @@ eventsSel.addEventListener('change', () => {
 	applyFilter();
 	refreshDateUI();
 	stopFollowing();
-	flyTopDown();
+	if (ev.follow) focusOn(bodyEntryByName(ev.follow).mesh, false, FROM_ABOVE);
+	else flyTopDown();
 	saveSettings();
 	eventsSel.selectedIndex = 0; // reset to the prompt
 	eventsSel.blur();            // hand keyboard shortcuts back to the page
@@ -1869,9 +2088,9 @@ const gotoSel = document.getElementById('gotoBody');
 function bodyEntryByName(nm) {
 	const want = String(nm).toLowerCase();
 	if (want === 'the sun' || want === 'sun') return { mesh: sun, cat: null };
-	for (const b of bodies) if (b.planet.name.toLowerCase() === want) return { mesh: b.mesh, cat: b.cat };
+	for (const b of bodies) if (b.planet.name.toLowerCase() === want) return { mesh: b.mesh, cat: bodyShown(b) ? null : b.cat };
 	for (const m of moonObjs) if (m.name.toLowerCase() === want) return { mesh: m.mesh, cat: m.cls };
-	for (const c of cometObjs) if (c.name.toLowerCase() === want) return { mesh: c.mesh, cat: 'comets' };
+	for (const c of smallObjs) if (c.name.toLowerCase() === want) return { mesh: c.mesh, cat: c.cat };
 	for (const cr of craftObjs) if (cr.name.toLowerCase() === want) return { mesh: cr.mesh, cat: 'craft' };
 	return null;
 }
@@ -1880,6 +2099,8 @@ function bodyEntryByName(nm) {
 		['Star', ['The Sun']],
 		['Planets', bodies.filter(b => b.cat === 'planet').map(b => b.planet.name)],
 		['Dwarf planets', bodies.filter(b => b.cat === 'dwarf').map(b => b.planet.name)],
+		['Main-belt asteroids', asteroidObjs.filter(c => c.cat === 'belt').map(c => c.name)],
+		['Near-Earth asteroids', asteroidObjs.filter(c => c.cat === 'near').map(c => c.name)],
 		['Comets', cometObjs.map(c => c.name)],
 		['Spacecraft', craftObjs.map(c => c.name)],
 		['Major moons', moonObjs.filter(m => m.cls === 'major').map(m => m.name)]
@@ -1946,6 +2167,7 @@ function spinLabel(rotH) {
 function sizeRow(name) {
 	const r = REAL_R_KM[name];
 	if (!r) return '';
+	if (r < 1) return `<dt>Diameter</dt><dd>about ${+(2000 * r).toPrecision(2)} m</dd>`;
 	const km = (2 * r).toLocaleString(undefined, { maximumFractionDigits: 0 });
 	if (name === 'Earth') return `<dt>Diameter</dt><dd>${km} km</dd>`;
 	const x = r / REAL_R_KM.Earth;
@@ -1960,14 +2182,15 @@ function earthRelRows(p) {
 	const dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z;
 	const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 	const lightMin = dist * 8.317; // light covers 1 AU in ~8.317 minutes
-	const light = lightMin < 120 ? lightMin.toFixed(1) + ' min' : (lightMin / 60).toFixed(1) + ' h';
+	const near = dist < 0.02; // Apophis in April 2029, say: kilometres and seconds
+	const light = near ? (lightMin * 60).toFixed(1) + ' s' : lightMin < 120 ? lightMin.toFixed(1) + ' min' : (lightMin / 60).toFixed(1) + ' h';
 	const dot = dx * -e.x + dy * -e.y + dz * -e.z;
 	const m = Math.sqrt((dx * dx + dy * dy + dz * dz) * (e.x * e.x + e.y * e.y + e.z * e.z));
 	const elong = Math.acos(Math.max(-1, Math.min(1, dot / m))) * RAD2DEG;
 	const east = wrap180((Math.atan2(dy, dx) - Math.atan2(-e.y, -e.x)) * RAD2DEG) > 0;
 	// A rough guide from the angle to the Sun alone: it does not know the viewer's horizon or twilight.
 	const sky = elong < 15 ? 'in the Sun’s glare' : elong > 150 ? 'up most of the night' : east ? 'evening sky' : 'morning sky';
-	return `<dt>From Earth</dt><dd>${dist.toFixed(3)} AU</dd>` +
+	return `<dt>From Earth</dt><dd>${near ? fmtKm(dist * AU_KM) : dist.toFixed(3) + ' AU'}</dd>` +
 	       `<dt>Light time</dt><dd>${light}</dd>` +
 	       `<dt>In the sky</dt><dd>${sky}</dd>`;
 }
@@ -2008,6 +2231,18 @@ function buildTooltipHTML(d) {
 		        `<dt>Next perihelion</dt><dd>${eventFmt.format(daysToDate(clockOf(nextPeri).days))}</dd></dl>` +
 		        `<div class="note">${d.desig} — orbit is real; position is approximate, drifting further from truth away from the present.</div>`;
 	}
+	if (d.asteroid) {
+		const p = smallPos(d, simDays);
+		const period = d.periodD < 730 ? d.periodD.toFixed(0) + ' days' : (d.periodD / 365.25).toFixed(1) + ' years';
+		html += `<dl><dt>Distance now</dt><dd>${Math.hypot(p.x, p.y, p.z).toFixed(3)} AU</dd>` +
+		        earthRelRows(p) +
+		        `<dt>Avg. distance</dt><dd>${d.a.toFixed(2)} AU</dd>` +
+		        `<dt>Orbital period</dt><dd>${period}</dd>` +
+		        sizeRow(d.name) +
+		        `<dt>Eccentricity</dt><dd>${d.e.toFixed(3)}</dd>` +
+		        (d.closest ? `<dt>Closest to Earth</dt><dd>${d.closest}</dd>` : '') + '</dl>' +
+		        `<div class="note">${d.name === d.desig ? '' : d.desig + '. '}Follows JPL Horizons to within 0.01 AU from 1976 to 2076, rougher outside that.${d.note ? ' ' + d.note : ''}</div>`;
+	}
 	if (d.craft) {
 		const tr = TRAJ[d.key];
 		const p = craftEcl(tr, simDays);
@@ -2046,7 +2281,7 @@ function buildTooltipHTML(d) {
 		        `<dt>Eccentricity</dt><dd>${d.e.toFixed(3)}</dd></dl>` +
 		        `<div class="note">${spinNote ? spinNote + ' ' : ''}${posNote}</div>`;
 	}
-	if (d.el && !d.comet) {
+	if (d.el && !d.comet && !d.asteroid) {
 		const p = heliocentric(d.el, simDays / 36525);
 		const distAU = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
 		const km = distAU * 149597870.7;
@@ -2193,6 +2428,8 @@ const DEFAULT_MIN_DIST = 3;
 let followTarget = null; // { obj, name, getR, vis }
 let flying = false;      // easing in toward a newly focused body
 let flyDist = 0;         // camera distance to settle at
+let flyDir = null;       // direction to settle in (null: keep the direction of approach)
+const FROM_ABOVE = new THREE.Vector3(0, 0.966, 0.259); // ~75° elevation
 let flyPose = null;      // {target, pos}: easing to a fixed viewpoint (home / top-down)
 const HOME_DIR = new THREE.Vector3(0, 16, 30).normalize(); // the startup viewing direction
 const _fp = new THREE.Vector3(), _fd = new THREE.Vector3(), _fo = new THREE.Vector3();
@@ -2205,14 +2442,14 @@ function focusTargetFor(mesh) {
 		return { obj: b.holder, name: b.planet.name, getR: () => b.planet.size * b.tilted.scale.x, vis: () => b.tilted.visible };
 	for (const m of moonObjs) if (m.mesh === mesh)
 		return { obj: m.mesh, name: m.name, getR: () => m.size * MOON_SIZE * m.mesh.scale.x, vis: () => m.mesh.visible };
-	for (const c of cometObjs) if (c.mesh === mesh)
-		return { obj: c.mesh, name: c.name, getR: () => c.size, vis: () => c.mesh.visible };
+	for (const c of smallObjs) if (c.mesh === mesh)
+		return { obj: c.mesh, name: c.name, getR: () => c.size * c.mesh.scale.x, vis: () => c.mesh.visible };
 	for (const cr of craftObjs) if (cr.mesh === mesh)
 		return { obj: cr.mesh, name: cr.name, getR: () => 0.055, vis: () => shown.craft };
 	return null;
 }
 
-function focusOn(mesh, instant = false) {
+function focusOn(mesh, instant = false, dir = null) {
 	const t = focusTargetFor(mesh);
 	if (!t) return;
 	followTarget = t;
@@ -2224,6 +2461,8 @@ function focusOn(mesh, instant = false) {
 		// Fly in to a comfortable viewing distance (clear of the near plane) —
 		// but never push a camera that is already closer back out.
 		flyDist = Math.max(Math.min(camera.position.distanceTo(_fp), Math.max(r * 8, 0.4)), r * 2.5);
+		flyDir = dir;
+		if (dir) flyDist = Math.max(r * 8, 0.4) * Math.max(1, 1 / camera.aspect); // a set view: the same whatever the last one was, and further back on a phone
 		flying = true;
 	}
 	followName.textContent = `◎ Following ${t.name}`;
@@ -2269,8 +2508,10 @@ function updateFollow(dt) {
 		_fo.copy(camera.position).sub(controls.target);
 		const cur = Math.max(_fo.length(), 1e-6);
 		const next = cur + (flyDist - cur) * s;
+		if (flyDir) _fo.divideScalar(cur).lerp(flyDir, s).setLength(cur);
 		camera.position.copy(controls.target).add(_fo.multiplyScalar(next / cur));
-		if (controls.target.distanceTo(_fp) < flyDist * 0.02 && Math.abs(next - flyDist) < flyDist * 0.02) flying = false;
+		if (controls.target.distanceTo(_fp) < flyDist * 0.02 && Math.abs(next - flyDist) < flyDist * 0.02 &&
+		    (!flyDir || _fo.angleTo(flyDir) < 0.02)) flying = false;
 	} else {
 		// Rigid tracking: move camera and target together with the body.
 		_fd.copy(_fp).sub(controls.target);
@@ -2355,6 +2596,7 @@ window.addEventListener('resize', () => {
 	renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 	renderer.setSize(innerWidth, innerHeight);
 	if (starMat) starMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+	beltUniforms.uPixelRatio.value = renderer.getPixelRatio();
 });
 
 // ---- Animation -------------------------------------------------------
@@ -2409,15 +2651,13 @@ function placeBodies() {
 			m.mesh.quaternion.setFromRotationMatrix(_mbasis);
 		}
 	}
-	// Comets: real angular position, radius through the display mapping.
-	if (shown.comets) {
-		for (const c of cometObjs) {
-			if (c.past) setCometOrbit(c);
-			const p = heliocentric(c.el, T);
-			const r = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
-			c.mesh.position.copy(toScene(p, radialDisplay(r) / r));
-		}
+	// Comets and asteroids: real angular position, radius through the display mapping.
+	for (const c of smallObjs) {
+		if (!shown[c.cat]) continue;
+		setSmallOrbit(c);
+		placeSmall(c);
 	}
+	beltUniforms.uDays.value = simDays - beltEpoch;
 	// Spacecraft: waypoint interpolation; hidden before their launch date.
 	if (shown.craft) {
 		for (const cr of craftObjs) {
@@ -2466,7 +2706,9 @@ function makeLabel(cls, text) {
 }
 for (const b of bodies) b.labelEl = makeLabel('planet-label', b.planet.name);
 for (const m of moonObjs) m.labelEl = makeLabel('moon-label', m.name);
-for (const c of cometObjs) c.labelEl = makeLabel('planet-label', c.name);
+for (const c of smallObjs) c.labelEl = makeLabel(c.comet ? 'planet-label' : 'moon-label', c.name);
+// Jupiter's two swarms of Trojans, 60° ahead of it and 60° behind: named, or nobody would know what they are.
+const trojanLabels = [['Leading Trojans', 60], ['Trailing Trojans', -60]].map(([t, at]) => ({ at: at * DEG, el: makeLabel('grid-label', t) }));
 for (const cr of craftObjs) cr.labelEl = makeLabel('moon-label', cr.name);
 // AU-grid annotations: ring distances at 45° azimuth (clear of the equinox
 // ray on +x) and the ♈ symbol at the ray's tip. Shown with the grid itself,
@@ -2509,7 +2751,7 @@ function updateLabels() {
 		el.style.left = mx + 'px';
 		el.style.top = my + 'px';
 	}
-	for (const c of cometObjs) {
+	for (const c of smallObjs) {
 		const el = c.labelEl;
 		if (!on || !c.mesh.visible) { hideLabel(el); continue; }
 		c.mesh.getWorldPosition(_lp).project(camera);
@@ -2531,6 +2773,14 @@ function updateLabels() {
 		_lp.copy(s.pos).multiplyScalar(skyScale).project(camera);
 		if (_lp.z > 1) { hideLabel(el); continue; }
 		placeLabel(el);
+	}
+	const swarms = on && shown.belt && beltPoints, jp = swarms && heliocentric(bodyByName['Jupiter'].planet.el, simDays / 36525);
+	for (const g of trojanLabels) {
+		if (!swarms) { hideLabel(g.el); continue; }
+		const a = Math.atan2(jp.y, jp.x) + g.at, r = radialDisplay(6.6); // just outside the swarm
+		_lp.set(r * Math.cos(a), 0, -r * Math.sin(a)).project(camera);
+		if (_lp.z > 1) hideLabel(g.el);
+		else placeLabel(g.el);
 	}
 	const HALF_ROOT2 = Math.SQRT1_2;
 	for (const g of gridLabels) {
@@ -2646,5 +2896,6 @@ syncSkyLinks();
 setInterval(syncSkyLinks, 30000); // a chosen moment drifts more than an hour from "now"
 
 // Headless-test hook (same convention as the other fleet sites).
-window.__ORRERY = { bodies, moonObjs, cometObjs, craftObjs, shown, camera,
+window.__ORRERY = { bodies, moonObjs, cometObjs, asteroidObjs, craftObjs, shown, camera, smallPos,
+	get beltPoints() { return beltPoints; },
 	get simDays() { return simDays; }, set simDays(v) { pausePlayback(); simDays = clampDays(v); refreshDateUI(); } };
